@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.3.2 (unreleased)
+
+### Changed
+- **`status=` is the one way to set a status; `promote=true` is `status=stable` on a draft.** A person's seal sets `draft`, `stable` or `deprecated` on any OKF concept or markdown note (it was OKF only); a decision record still rules with `decision`.
+- **`serve` is faster.** The YAML loader uses libyaml when it is there, a scan reads the ledger once, and the pages are rebuilt only when a file, a ledger or the config changed (a count and the newest mtime), not on every request.
+
+### Added
+- **The Seal dialog offers a status for a markdown note**, so a draft can be promoted (the select was OKF only).
+- **A Tags tab** in the right-hand pane, beside Page and Facts: the page's tags as links, and the field to set them (it was under the page).
+- **A fact links both ways.** Its badge in the text opens its entry in the Facts tab, and the entry has "in the text" back to the badge (`id="fact-ref-N"`), on the site as well.
+
+## 2.3.1 (unreleased)
+
+### Fixed
+- **Sealing an ADR that already carries the ruling rewrote it.** A second seal re-dated `status-note` and `ratified-on` and added a History line. It now writes nothing.
+
+### Added
+- **Locking seals.** `seal lock=true` (`--lock`, `-L`; a person's seal) freezes a file, such as an accepted ADR. Every Bowerbird write to it is refused; `seal check` reports `locked_file_changed` for a change made any other way, so pre-commit and CI refuse the commit; `hooks/lock_guard.py` stops Claude Code's `Edit` and `Write`. A person lifts it by sealing again without `lock`.
+- **Intentionally unreviewed.** A page nobody sealed that `seal.exempt` leaves out is badged violet "Intentionally unreviewed" on the site (`hooks/seal_banner.py` now also reads `seal.exempt`), in `serve` (a violet dot and badge) and as `state: exempt` in `/_api/status`. A seal still wins; `exempt_status` files stay "not yet reviewed".
+- **Locked badges.** A locking seal shows a gold lock pip on `serve`'s status dot (the dot stays green, or red if the file changed under lock), a gold lock chip on its page badge, and a bold "Locked" state with a gold lock on the site's seal banner ("Locked", or "Locked, but changed"); `/_api/status` gains `seal.locked`.
+- **`serve`'s seal dialog offers what fits the file.** A lock pill (a lock icon) for any non-OKF file; a required accepted/rejected choice for an ADR, MADR or ADR+; a status select for an OKF concept (new `status=` on `seal`, a person's seal only); nothing to rule on for a script or a plain note (it used to offer accept). A file already locked shows the pill pressed.
+- **`git` facts across repositories.** `facts: {repos: {alias: path}}` in the root `bower.yaml` names local checkouts; `[fact.git](infra tag v1.2)` and `[fact.git](infra file main docs/x.md)` read them. A page names an alias, never a path. An undeclared alias or a missing checkout is skipped. Local only: nothing is fetched.
+
 ## 2.3.0 (unreleased)
 
 ### Removed

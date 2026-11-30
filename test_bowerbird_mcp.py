@@ -404,6 +404,13 @@ bb.new("promo", type="Note", description="P.", status="draft")
 assert "only a human" in raises(bb.verify, "promo.md", by="claude/x", promote=True)
 assert cli("verify", "file=promo.md", "--attest", "promote=true")[0] == 0
 assert bb.meta((coll / "promo.md").read_text())[0]["status"] == "stable"
+assert "person's seal" in raises(bb.verify, "promo.md", by="claude/x", status="deprecated")  # status is a person's
+assert cli("verify", "file=promo.md", "--attest", "status=deprecated")[0] == 0 and bb.meta((coll / "promo.md").read_text())[0]["status"] == "deprecated"
+assert "person's seal" in raises(bb.verify, "promo.md", by="claude/x", status="bogus")
+for hdr in ("status: accepted\nstatus-note: ok\nkind: x", "status: accepted"):  # an already-ruled ADR is not rewritten (no re-dating, no History line)
+    ruled = f"---\n{hdr}\n---\n# T\n\n## History\n\n- 2026-01-01: accepted.\n"
+    assert bb.adr_status(ruled, "accepted", "me", "2026-02-02") == ruled
+assert bb.adr_status("---\nstatus: proposed\n---\n# T\n", "accepted", "me", "2026-02-02") != "---\nstatus: proposed\n---\n# T\n"
 
 # fix normalizes tag case to the most common spelling.
 (coll / "tags").mkdir()
@@ -1525,19 +1532,26 @@ else:
                        "a.md": "---\ntype: Note\ndescription: A.\ntags: [old, keep]\n---\n# A\n\nSee [B](b.md), body long enough.\n",
                        "b.md": "---\ntype: Note\ndescription: B.\ntags: [old]\n---\n# B\n\nBody.\n",
                        "c.md": "---\ntype: Note\ndescription: C.\n---\n# C\n\nAlone.\n"})
-    with socket.socket() as so:
-        so.bind(("127.0.0.1", 0))
-        port = so.getsockname()[1]
     here_ = os.getcwd()  # serve moves to the collection root, and the tests go on from where they were
     os.environ["XDG_CACHE_HOME"] = tempfile.mkdtemp()  # the pid file, kept out of the real cache
-    threading.Thread(target=bowerbird_serve.run, args=(bb, port, True), daemon=True).start()
     import time
-    for _ in range(50):
-        try:
-            socket.create_connection(("127.0.0.1", port), 0.2).close()
+    for _try in range(5):  # a free port is only free until another run (or process) takes it: serve fails on a busy one, so pick again
+        with socket.socket() as so:
+            so.bind(("127.0.0.1", 0))
+            port = so.getsockname()[1]
+        rc: list = []
+        threading.Thread(target=lambda rc=rc, port=port: rc.append(bowerbird_serve.run(bb, port, True)), daemon=True).start()
+        for _ in range(50):
+            if rc:  # run returned: the bind failed
+                break
+            try:
+                socket.create_connection(("127.0.0.1", port), 0.2).close()
+                break
+            except OSError:
+                time.sleep(0.1)
+        if not rc:
             break
-        except OSError:
-            time.sleep(0.1)
+    assert not rc, "serve could not bind a free port after 5 tries"
 
     def hit(method, path, form=None, host=None, origin=None):
         c = http.client.HTTPConnection("127.0.0.1", port)
@@ -1746,7 +1760,15 @@ else:
     assert "app.py" in home_ and 'data-seal="unsealed"' in home_ and "blob.py" not in home_ and "big.py" not in home_
     st_, pg_, _ = hit("GET", "/src/app.py")
     assert st_ == 200 and "<dialog id=sealdlg>" in pg_ and "Confirm seal: src/app.py" in pg_ and "unsealed" in pg_ and "✎" not in pg_  # no editor for code
+    assert "name=decision" not in pg_ and "name=status" not in pg_ and "name=lock" in pg_  # nothing to rule on in a script; it can be locked
+    assert re.search(r"name=lock><span aria-label=\"lock\"><svg ", pg_)  # the pill carries its icon (a name clash once put a thread lock's repr here)
     assert hit("GET", "/src/blob.py")[0] == 404 and hit("GET", "/src/big.py")[0] == 404  # not shown; the CLI still covers them
+    bb.ATTEST = "human:me"  # a locked seal-only file carries the gold pip in the nav and the chip on its page (a second code path from the markdown pages)
+    try:
+        asyncio.run(bb.seal(file="src/app.py", lock=True))
+    finally:
+        bb.ATTEST = ""
+    assert 'dot lk sealed' in hit("GET", "/")[1] and 'class="b locked"' in hit("GET", "/src/app.py")[1]
     # derived from the code (a generator's ledger line): a fourth state, with nothing to seal; `seal.exempt` alone says nothing about who made a file
     assert bb.derived(so_ / "docs/gen.md") and not bb.derived(so_ / "docs/hand.md") and not bb.derived(so_ / "src/app.py")
     assert 'data-seal="derived"' in home_ and 'data-seal="unsealed"' in home_
@@ -2030,6 +2052,20 @@ try:
     assert [f["kind"] for f in bb.signatures("")["findings"] if f["file"] == "a.md"] == ["stale_signature"]
     human("cy")
     assert [e["by"] for e in bb.ledger_by_file()["a.md"]] == ["human:cy"]  # the old version's seals are not carried over
+    # a locking seal: every write of the file refuses until a person seals it again without lock; a machine cannot lock
+    assert "only a person" in raises(lambda: asyncio.run(bb.seal(file="a.md", by="process:ci", lock=True)))
+    human("cy", lock=True)
+    assert bb.page_state("a.md")["seal"]["locked"] is True
+    assert bb.locked(sk / "a.md") and "locked" in raises(bb.write, sk / "a.md", "# A\n\nchanged\n") and (sk / "a.md").read_text().endswith("edited\n")
+    sys.path.insert(0, str(Path(bb.__file__).parent / "hooks"))
+    import lock_guard
+    assert lock_guard.is_locked(sk, sk / "a.md")  # the Claude Code hook reads the same ledger
+    (sk / "a.md").write_text("# A\n\nsneaky edit\n")  # a write that went round the tools (sed, git): the check refuses it
+    assert [f["kind"] for f in bb.signatures("")["findings"] if f["file"] == "a.md"] == ["locked_file_changed"]
+    (sk / "a.md").write_text("# A\n\nbody, edited\n")
+    human("cy")  # the person lifts it
+    assert not bb.locked(sk / "a.md") and not lock_guard.is_locked(sk, sk / "a.md") and bb.page_state("a.md")["seal"]["locked"] is False
+    bb.write(sk / "a.md", "# A\n\nfree again\n")
     bb.OPTS["seal"] = {"exempt": [], "exempt_status": [], "extensions": False, "quorum": 1}  # off again: the line still reads, the latest counts
     bb._POLICY.clear()
     assert [e["by"] for e in bb.ledger_by_file()["a.md"]] == ["human:cy"]
@@ -2096,7 +2132,7 @@ finally:
     bb.ROOT = cr_saved
 
 
-# the docs hook reads only the ledger: a person's seal, an edit, a generator's line, and nothing
+# the docs hook reads the ledger (a person's seal, an edit, a generator's line) and, for a page nobody sealed, `seal.exempt`: intentionally unreviewed
 import importlib.util
 
 hk_spec = importlib.util.spec_from_file_location("seal_banner", HERE / "hooks" / "seal_banner.py")
@@ -2118,7 +2154,10 @@ hk_cwd = os.getcwd()
 os.chdir(hd)
 try:
     state = lambda n: re.search(r'data-state="(\w+)"', hk.banner(pages[n], n, hd / "docs", "", False)).group(1)
-    assert [state(n) for n in ("sealed.md", "edited.md", "made.md", "none.md", "exempt.md")] == ["reviewed", "edited", "derived", "unreviewed", "reviewed"]
+    assert [state(n) for n in ("sealed.md", "edited.md", "made.md", "none.md", "exempt.md")] == ["reviewed", "edited", "derived", "exempt", "reviewed"]  # none.md is exempt and unsealed; exempt.md is exempt but a person sealed it, which wins
+    (hd / "docs" / "bower.yaml").write_text("seal: {exempt: ['/exempt.md', '/none.md', '!/none.md']}\n")  # a ! takes a file back in: it is just not reviewed yet
+    assert state("none.md") == "unreviewed"
+    (hd / "docs" / "bower.yaml").write_text("seal: {exempt: ['/exempt.md', '/none.md']}\n")
     assert "2026-11-20T11:00:00Z" in hk.banner(pages["exempt.md"], "exempt.md", hd / "docs", "", False)  # several seals on a line: the latest
     pages["made.md"].write_text("# made by hand\n")
     assert state("made.md") == "unreviewed"  # edited since the generator wrote it: no longer derived
@@ -2487,6 +2526,24 @@ def pack_vault(d):
     g("add", "-A")
     g("commit", "-q", "-m", "three")
     assert run(f1)["status"] == "drifted"
+    # git in another repository: an alias declared under facts.repos; an undeclared one is skipped, a missing checkout is skipped
+    other = Path(tempfile.mkdtemp())
+    og = lambda *a: subprocess.run(["git", "-C", str(other), *a], check=True, capture_output=True, env=env)
+    og("init", "-q")
+    (other / "y.txt").write_text("y\n")
+    og("add", "-A")
+    og("commit", "-q", "-m", "o")
+    og("tag", "o1")
+    saved_cfg = bb.CFG.get("facts")
+    try:
+        bb.CFG["facts"] = {"repos": {"sib": str(other), "gone": str(other / "nope")}}
+        t2 = "[fact.git](sib tag o1) sibling tagged [fact.end]\n"
+        assert run(t2)["method"] == "baseline recorded" and run(t2)["method"] == "same value"
+        assert run("[fact.git](sib file HEAD y.txt) y [fact.end]\n")["status"] == "checked"
+        assert run("[fact.git](sib tag v1) x [fact.end]\n")["status"] == "drifted"  # v1 is in this repo, not that one
+        assert run("[fact.git](nobody tag o1) x [fact.end]\n")["status"] == "skipped" and run("[fact.git](gone tag o1) x [fact.end]\n")["status"] == "skipped"
+    finally:
+        bb.CFG.pop("facts", None) if saved_cfg is None else bb.CFG.__setitem__("facts", saved_cfg)  # absent stays absent: a None value breaks the next `.get("facts", {})`
     # manual: a person at a terminal answers; no prompt for an agent; an opted-in interval skips a fresh confirmation
     import builtins
     saved_in, saved_term = builtins.input, bb.at_terminal
@@ -2997,9 +3054,9 @@ F.record(fh, "p.md", fblocks[0].id, "url", fblocks[0].source, "checked", "same w
 F.record(fh, "p.md", fblocks[2].id, "mcp", fblocks[2].source, "drifted", "was 'Open', now 'Closed'", "2026-11-21T10:00:00Z", "Open")
 shown = hk.facts(fsrc, fpage)
 assert "[fact." not in shown.replace("[fact.url](https://x.test/c) in code [fact.end]", "")  # no tag survives outside the code block
-assert '> The page says this.\n>\n> And this.\n>\n> <a class="fact-badge" data-state="checked" href="#fact-1">checked 2026-11-20 (same words)</a> <a href="https://x.test/a">source</a>' in shown
-assert "[short claim](https://x.test/b) <a class=\"fact-badge\" data-state=\"unchecked\" href=\"#fact-2\">not yet checked</a>" in shown  # an address links the claim
-assert 'jira K-1 is open <a class="fact-badge" data-state="drifted" href="#fact-3">drifted 2026-11-21' in shown  # a server and key read before it
+assert '> The page says this.\n>\n> And this.\n>\n> <a class="fact-badge" data-state="checked" href="#fact-1" id="fact-ref-1">checked 2026-11-20 (same words)</a> <a href="https://x.test/a">source</a>' in shown
+assert "[short claim](https://x.test/b) <a class=\"fact-badge\" data-state=\"unchecked\" href=\"#fact-2\" id=\"fact-ref-2\">not yet checked</a>" in shown  # an address links the claim
+assert 'jira K-1 is open <a class="fact-badge" data-state="drifted" href="#fact-3" id="fact-ref-3">drifted 2026-11-21' in shown  # a server and key read before it
 assert "[fact.url](https://x.test/c) in code [fact.end]" in shown  # an example in code is not a fact
 bib = shown[shown.index('<section class="fact-bib"'):]  # the bibliography: an entry for each block, each with the id its badge links to
 assert [f'id="fact-{n}"' in bib for n in (1, 2, 3)] == [True] * 3 and 'id="fact-4"' not in bib and "https://x.test/a" in bib and "drifted 2026-11-21" in bib and "in code" not in bib
@@ -3202,6 +3259,27 @@ finally:
     bb.ROOT, bb.CLI = fd_saved[:2]
     bb.OPTS.clear()
     bb.OPTS.update(fd_saved[2])
+    bb._SCOPES.clear()
+    bb._POLICY.clear()
+
+# status on a markdown note: a person's seal sets it (promote is status=stable on a draft); a decision record rules with `decision`.
+sd, sw = Path(tempfile.mkdtemp()).resolve(), (bb.ROOT, dict(bb.OPTS))
+(sd / "n.md").write_text("---\nstatus: draft\n---\n# N\n\nA note.\n")
+bb.ROOT, bb.OPTS["format"] = sd, "markdown"
+bb._SCOPES.clear()
+bb._POLICY.clear()
+try:
+    assert "person's seal" in raises(lambda: asyncio.run(bb.seal(file="n.md", by="process:t", status="stable")))
+    bb.ATTEST = "human:ann"
+    asyncio.run(bb.seal(file="n.md", promote=True))
+    assert bb.meta((sd / "n.md").read_text())[0]["status"] == "stable"
+    asyncio.run(bb.seal(file="n.md", status="deprecated"))
+    assert bb.meta((sd / "n.md").read_text())[0]["status"] == "deprecated"
+finally:
+    bb.ATTEST = ""
+    bb.ROOT = sw[0]
+    bb.OPTS.clear()
+    bb.OPTS.update(sw[1])
     bb._SCOPES.clear()
     bb._POLICY.clear()
 

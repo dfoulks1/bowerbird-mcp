@@ -1,27 +1,22 @@
 # TODO
 
-Only what is open. What is done is in `CHANGELOG.md`. The 2.3 work is on the branch `2.3` (pushed to origin; not merged to `main`, not tagged).
+Only what is open. What is done is in `CHANGELOG.md`.
 
-## 2.3
+## For 2.3.2
 
-Built and committed on `2.3`, ADR-004 included (`okf: {records: files}`, off by default). What is left is yours.
+Release steps are in `docs-src/releasing.md`: seal what `seal check=true` lists, `tools/qa.py --rebuild`, commit, merge, tag, upload. Yours.
 
-### Needs a person or a real environment
+* Check in a browser: a fact's metadata (`{...}`) is hidden in the text and only in the Facts tab (I read the earlier TODO line that way; the screenshot decides).
+* Untracked `docs-src/prompts/fact-test.md` and its `.facts.yaml`: delete or seal.
+* Not timed after the `serve` speed-up: end to end, `ask()`, the facts renderer, large collections. Highlighting big code files is slow (see Troubleshooting); consider a size cap below 512 KB.
+
+## Needs a person or a real environment
 
 - [ ] Each format against a real vault (Obsidian, Foam, Dendron, Logseq). Only made-up collections have been tested (each format's page says which); the rules came from each tool's
       documentation, read second-hand, and the unconfirmed ones are listed on the page (case rules, duplicate names, what a tool does with links in code).
 - [ ] A real MCP call for an `mcp` fact (it needs a `.mcp.json` and a server); every other kind has run for real.
 
-### Release
-
-- [ ] **Seal** what `seal check=true` still lists: `CHANGELOG.md`, `TODO.md`, `pyproject.toml`, `uv.lock`, `tools/QA.sh`, and `docs-src/decisions/` `INDEX.md`, `README.md`, `TEMPLATE.md`. Three old ledger lines for
-      files that moved or went (`addons/foam/...`, `addons/obsidian/...`, `bowerbird_seal.py`) are orphan warnings: delete them from `.waxseals.yaml`. `prompts/` and the config files are exempt.
-- [ ] **Rebuild and commit.** `tools/QA.sh --rebuild` (badges come from the ledger, so after the seal); it must end `QA ok`. Commit the seals, ledgers and `docs/`. Untracked `docs-src/prompts/fact-test.md` and its `.facts.yaml`: delete or seal.
-- [ ] **Merge, tag, build, upload, check:** the steps in `docs-src/releasing.md` (3 to 8): `git switch main && git merge --ff-only 2.3`, tag, build from the tag, `uvx twine upload dist/bowerbird_mcp-2.3.0*`, then check the install. One package; no `gh release`.
-
 ## Later
-
-- [ ] **2.3.1: UI changes.** The badges and the Facts tab work (seen in a browser); polish goes in 2.3.1.
 
 ### Facts
 
@@ -60,6 +55,8 @@ without it. Built there: several signers, a quorum and `seal.count`. The rest jo
       range references; Logseq `{{query}}` and `config.edn` keys other than the file name format and the journal title format; the Logseq database version.
 - [ ] Other markups, each its own loader and extra: `[org-roam]` (org-mode, ID links) and `[sphinx]` (reStructuredText, `:ref:`, toctrees). They are not profiles of
       markdown, so they need the loader registry below.
+- [ ] The rst family, past `[sphinx]`: Docutils rst is the shared base (plain rst repos, `README.rst`, Pelican, Nikola); Sphinx adds roles and `toctree`; MyST runs on two engines, myst-parser (inside Sphinx, covered by `[sphinx]`)
+      and mystmd (a separate JS tool, its own dialect, unchecked: how far its links differ). Split a `[rst]` base from `[sphinx]` and add `[mystmd]` when a real project needs one (ADR-006, Q4).
 - [ ] A loader registry (`sync` dispatches `load_md`, `load_skos` and `load_adoc` by format; a seventh format is the time). The registry for the markdown family
       (`register_format`, `bowerbird.formats`) is done; this one is for formats that are not markdown.
 - [ ] SKOS: count links across files for `hubs`.

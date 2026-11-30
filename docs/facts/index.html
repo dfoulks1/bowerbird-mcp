@@ -311,7 +311,7 @@
           </nav>
         
         <article><h1 id="facts">Facts<a class="headerlink" href="#facts" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-24T00:27:27Z</p>
+<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-30T13:39:24Z</p>
 
 <p>A <strong>fact</strong> is a claim together with where it came from, written so that it can be checked again. It is one span of text, in any Markdown document of any
 <a href="../formats/">format</a>, and nothing else is needed: a person and an agent write the same thing.</p>
@@ -450,7 +450,7 @@ a fact whose words or source changed since its last check shows as <strong>unche
 </tr>
 <tr>
 <td><code>git</code></td>
-<td><code>tag v2.3.0</code> or <code>file main docs/x.md</code></td>
+<td><code>tag v2.3.0</code> or <code>file main docs/x.md</code> (an alias first for another repo: <code>infra tag v1.2</code>)</td>
 <td>the tag, or the file at that revision, is what it was</td>
 <td>yes</td>
 </tr>
@@ -548,6 +548,8 @@ when the fact is due for a check.</p>
     ticket: {server: jira, tool: get_issue, arg: issue_key, watch: fields.status.name}
   scripts:             # the fact pack's `script` kind: an argument list, run with no shell
     uvver: {cmd: [uv, --version]}
+  repos:               # the pack's `git` kind in another repository: an alias for a local checkout
+    infra: ~/src/infra
   manual_days: 90      # the pack's `manual` kind: skip the question for this many days after a yes</code></pre>
 <p>A page never names a command or a tool, only a key; only the root <code>bower.yaml</code> declares them. <code>bowerbird-mcp create --facts</code> writes a commented block to start from.</p>
 <h2 id="what-lint-says">What <code>lint</code> says<a class="headerlink" href="#what-lint-says" title="Link to this section">#</a></h2>

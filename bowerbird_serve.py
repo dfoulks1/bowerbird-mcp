@@ -31,6 +31,9 @@ from bowerbird_logo import PATHS, VIEWBOX
 PORT = 26937  # BOWER on a phone keypad (2 6 9 3 7)
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 LOGO = f'<svg class=logo viewBox="{VIEWBOX}" role=img aria-label=bowerbird>{PATHS}</svg>'
+LOCK_ICON = ('<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>')  # the lock icon: the seal dialog's pill and the page badge
+
 CSS = """
 :root{--bg:#fff;--fg:#1c1c1c;--mut:#666;--line:#8884;--acc:#0b5fff;--bad:#c62828;--ok:#2e7d32;--warn:#d1bd3d;--logo:#1e2a4a}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161616;--fg:#e6e6e6;--mut:#9a9a9a;--acc:#6ea8ff;--bad:#ef5350;--ok:#66bb6a;--warn:#ffb74d;--logo:#e8ecf5}}
@@ -41,7 +44,7 @@ CSS = """
 :root[data-theme=dark] .logo-light{display:none}:root[data-theme=dark] .logo-dark{display:inline}
 img{max-width:100%;height:auto}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui}a{color:var(--acc)}
-.wrap{display:grid;grid-template-columns:17rem minmax(0,1fr) 15rem;gap:1.5rem;max-width:100rem;margin:0 auto;padding:0 1rem}
+.wrap{display:grid;grid-template-columns:17rem minmax(0,1fr) 19rem;gap:1.5rem;padding:0 1rem}
 nav,aside{position:sticky;top:3rem;align-self:start;max-height:calc(100vh - 3rem);overflow:auto;padding:1rem 0;font-size:13px}
 nav details{margin:.1rem 0}nav summary{cursor:pointer;font-weight:600}nav a{display:block;padding:.1rem .4rem;text-decoration:none;color:var(--fg);border-radius:4px}
 nav a:hover{background:var(--line)}nav a.cur{background:var(--acc);color:#fff}nav details details{margin-left:.7rem}
@@ -49,7 +52,7 @@ main{padding:1rem 0;min-width:0}h1{margin-top:.2rem}table{border-collapse:collap
 td,th{border:1px solid var(--line);padding:.25rem .5rem;vertical-align:top}code,pre{background:var(--line);border-radius:3px}code{padding:0 .2rem}pre{padding:.6rem;overflow:auto}pre code{background:none}
 .meta{color:var(--mut);font-size:13px;border:1px solid var(--line);border-radius:6px;padding:.4rem .7rem;margin-bottom:1rem}
 .b{display:inline-block;padding:0 .4rem;border-radius:9px;border:1px solid currentColor;font-size:12px;margin-right:.3rem}
-.sealed{color:var(--ok)}.derived{color:var(--acc)}.broken-seal{color:var(--bad)}.unsealed{color:var(--warn)}a.broken{color:var(--bad);text-decoration:line-through}
+.b.locked{background:#e0a800;border-color:#e0a800;color:#1a1300;padding:0 .35rem}.b svg{vertical-align:-2px}.sealed{color:var(--ok)}.derived{color:var(--acc)}.exempt{color:#8b3dff;font-weight:600}.broken-seal{color:var(--bad)}.unsealed{color:var(--warn)}a.broken{color:var(--bad);text-decoration:line-through}
 aside h4{margin:.8rem 0 .2rem;color:var(--mut);text-transform:uppercase;font-size:11px}aside ul{margin:0;padding-left:1rem}
 input{width:100%;padding:.3rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px}
 #top{position:sticky;top:0;z-index:5;display:flex;gap:.5rem;align-items:center;height:3rem;padding:0 1rem;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -61,8 +64,8 @@ input{width:100%;padding:.3rem;background:var(--bg);color:var(--fg);border:1px s
 #res a{display:block;padding:.3rem .6rem;text-decoration:none;color:var(--fg)}#res a.sel,#res a:hover{background:var(--acc);color:#fff}#res small{color:inherit;opacity:.7}
 .tabs{display:flex;gap:.3rem;margin:0 0 .6rem}.tabs button{padding:.1rem .6rem;border:1px solid var(--line);border-radius:9px;background:none;color:var(--fg);font:inherit;cursor:pointer}.tabs .on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .fact-badge{display:inline-block;padding:0 .45rem;border-radius:9px;border:1px solid currentColor;font-size:12px;text-decoration:none;color:var(--mut)}.fact-badge[data-state=checked]{color:var(--ok)}.fact-badge[data-state=drifted]{color:var(--bad)}
-.fact-bib h2{display:none}.fact-bib ol{margin:0;padding-left:1.1rem}.fact-bib li{margin:0 0 .7rem}.fact-bib q{color:var(--mut)}.fact-kind{font-weight:700}.fact-bib li:target{outline:2px solid var(--acc);outline-offset:2px}
-.dot{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.35rem;background:var(--warn)}.dot.sealed{background:var(--ok)}.dot.derived{background:var(--acc)}.dot.broken-seal{background:var(--bad)}
+.fact-bib h2{display:none}.fact-bib ol{margin:0;padding:0;list-style:none}.fact-card{margin:0 0 .6rem;padding:.55rem .7rem;border:1px solid var(--bd,rgba(128,128,128,.35));border-radius:8px;cursor:pointer;font-size:13px;line-height:1.45}.fact-card:hover{border-color:var(--acc)}.fact-card.sel,.fact-card:focus-visible,.fact-card:target{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc);outline:0}.fact-card q{display:block;margin-top:.35rem;color:var(--mut);quotes:none;font-style:italic}.fact-card q::before{content:'“'}.fact-card q::after{content:'”'}.fact-kind{font-weight:700}#t-facts .fact-back{display:none}.fact-badge.sel{background:var(--acc);color:#fff;border-color:var(--acc)}.fact-badge:target{outline:2px solid var(--acc);outline-offset:3px}
+.dot{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.35rem;background:var(--warn)}.dot.sealed{background:var(--ok)}.dot.derived{background:var(--acc)}.dot.exempt{background:#8b3dff;box-shadow:0 0 0 2px #8b3dff55}.dot.lk{position:relative;margin-right:.6rem}.dot.lk svg{position:absolute;right:-.5rem;top:-.45rem;width:.7rem;height:.7rem;color:#e0a800;fill:#e0a800;filter:drop-shadow(0 0 1px var(--bg))}.dot.broken-seal{background:var(--bad)}
 aside li.act>a{font-weight:700}kbd{border:1px solid var(--line);border-radius:3px;padding:0 .3rem;font-size:12px}.dot.none{background:var(--line)}
 .diff .a{color:var(--ok)}.diff .d{color:var(--bad)}nav a.new{color:var(--mut);font-size:12px}.menu{position:relative}.menu summary{width:fit-content;list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:4px;padding:.15rem .6rem}.menu summary::-webkit-details-marker{display:none}
 .menu div{position:absolute;right:0;z-index:6;min-width:9rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 20px #0004;padding:.2rem}.menu div a,.menu div button{display:block;width:100%;text-align:left;border:0;padding:.3rem .6rem;background:none;color:var(--fg);font:inherit;cursor:pointer;text-decoration:none}.menu div a:hover,.menu div button:hover{background:var(--acc);color:#fff}
@@ -70,7 +73,7 @@ aside .bar{margin-top:0}aside .menu div{position:static;box-shadow:none;margin-t
 .bar{display:flex;align-items:flex-start;gap:.5rem;flex-wrap:wrap;margin:.5rem 0}
 .bar a.cur{background:var(--acc);color:#fff}.bar a,button.go{border:1px solid var(--line);border-radius:4px;padding:.15rem .6rem;text-decoration:none;background:none;color:var(--fg);cursor:pointer;font:inherit}button.go.hot{background:var(--acc);color:#fff;border-color:var(--acc)}
 textarea{width:100%;min-height:60vh;font:13px/1.45 ui-monospace,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px}
-pre.facts{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace;margin:.6rem 0;padding:0;background:none;border:0}label{display:block;margin:.4rem 0}label small{color:var(--mut)}.err{border:1px solid var(--bad);color:var(--bad);border-radius:6px;padding:.4rem .7rem}dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;max-width:38rem}
+pre.facts{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace;margin:.6rem 0;padding:0;background:none;border:0}label{display:block;margin:.4rem 0}label small{color:var(--mut)}label.pill{display:inline-block;width:auto;margin:.4rem .4rem 0 0}label.pill input{position:absolute;opacity:0}label.pill span{display:inline-flex;align-items:center;padding:.2rem .6rem;border:1px solid var(--line);border-radius:999px;cursor:pointer;color:var(--mut)}label.pill input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff}label.pill input:focus-visible+span{outline:2px solid var(--acc)}.err{border:1px solid var(--bad);color:var(--bad);border-radius:6px;padding:.4rem .7rem}dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;max-width:38rem}
 .hit{margin:.8rem 0}.hit small{color:var(--mut)}@media(max-width:60rem){.wrap{display:block}nav,aside{position:static;max-height:none}}
 """
 JS = r"""
@@ -91,14 +94,14 @@ q.onkeydown=e=>{const a=$$('a[href]',res);if(e.key==='ArrowDown'||e.key==='Arrow
  else if(e.key==='Enter'){e.preventDefault();location=sel>=0?a[sel].href:'/_search?mode='+md.value+'&q='+encodeURIComponent(q.value)}else if(e.key==='Escape'){res.style.display='none';q.blur()}};
 document.addEventListener('click',e=>{if(!e.target.closest('#sw'))res.style.display='none';$$('details.menu[open]').forEach(m=>{if(!m.contains(e.target))m.open=false})});
 const links=$$('nav a[data-seal]'), cur=links.findIndex(a=>a.classList.contains('cur'));
-const jump=(d,unsealed)=>{for(let i=1;i<=links.length;i++){const a=links[(cur+d*i+links.length*2)%links.length];if(!unsealed||!['sealed','derived'].includes(a.dataset.seal)){location=a.href;return}}};
+const jump=(d,unsealed)=>{for(let i=1;i<=links.length;i++){const a=links[(cur+d*i+links.length*2)%links.length];if(!unsealed||!['sealed','derived','exempt'].includes(a.dataset.seal)){location=a.href;return}}};
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='/'){e.preventDefault();q.focus()}else if(e.key==='t')$('#theme').click();else if(e.key==='n')jump(1,true);else if(e.key==='p')jump(-1,true);else if(e.key==='j')jump(1,false);else if(e.key==='k')jump(-1,false);else if(e.key==='['){history.back()}else if(e.key===']'){history.forward()}});
 const heads=$$('main h2[id],main h3[id]'), tl=new Map($$('aside a[href^="#"]').map(a=>[a.getAttribute('href').slice(1),a]));
 if(heads.length&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){$$('aside .act').forEach(x=>x.classList.remove('act'));const a=tl.get(en.target.id);if(a)a.parentElement.classList.add('act')}}),{rootMargin:'-10% 0px -80% 0px'});heads.forEach(h=>io.observe(h))}
 const c=$('nav a.cur'); if(c)c.scrollIntoView({block:'center'});
 window.tabs=(b,id)=>{$$('[id^=t-]').forEach(e=>e.hidden=e.id!=='t-'+id);$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b))};
-const fh=()=>{if(/^#fact-/.test(location.hash)&&$('#t-facts')){window.tabs($$('.tabs button')[1],'facts');const e=$(location.hash);if(e)e.scrollIntoView()}};addEventListener('hashchange',fh);fh();
+const pickCard=n=>{$$('.fact-card').forEach(c=>c.classList.toggle('sel',c.dataset.n===n));$$('a.fact-badge').forEach(b=>b.classList.toggle('sel',b.id==='fact-ref-'+n))};const fh=()=>{const go=t=>{window.tabs($('.tabs button[data-t='+t+']'),t);const e=$(location.hash);if(e)e.scrollIntoView()};const m=/^#fact-(ref-)?(\d+)$/.exec(location.hash);if(!m)return;pickCard(m[2]);if(!m[1]&&$('#t-facts'))go('facts');else if(m[1]){const e=$(location.hash);if(e)e.scrollIntoView({block:'center'})}};$$('.fact-card').forEach(c=>{const pick=e=>{if(e.target.closest('a'))return;const h='#fact-ref-'+c.dataset.n;if(location.hash===h)fh();else location.hash=h};c.addEventListener('click',pick);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}})});addEventListener('hashchange',fh);fh();
 })();
 """
 
@@ -184,7 +187,55 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
     href = lambda rel: "/" + urllib.parse.quote(rel)
     esc = html.escape
 
+    def lock_of(es, valid):
+        """"on" while a locking seal holds, "broken" when a locked file was changed, else "" (a seal-only page too, not only a markdown one)."""
+        return "on" if bb.seal_mod() and bb.seal_mod().locked(valid) else "broken" if any(e.get("lock") for e in es) and not valid else ""
+
+    memo: list = [None, None, None]  # [signature, docs, tree]
+
+    def stamp():
+        """Entry count and newest mtime under the collection (hidden folders left out, ledgers and config kept): any edit, seal, add or removal changes it."""
+        n = m = 0
+        for dp, dn, fn in os.walk(ROOT):
+            dn[:] = [x for x in dn if not x.startswith(".")]
+            for f in [*fn, ""]:
+                try:
+                    st = os.lstat(os.path.join(dp, f))
+                except OSError:
+                    continue
+                n, m = n + bool(f) + 1, max(m, st.st_mtime_ns)
+        return n, m
+
+    def md_files():
+        """Every .md under the collection, sorted, hidden folders not entered (a .venv or .git can hold thousands)."""
+        out = []
+        for dp, dn, fn in os.walk(ROOT):
+            dn[:] = [x for x in dn if not x.startswith(".")]
+            out += [Path(dp, f) for f in fn if f.endswith(".md")]
+        return sorted(out)
+
+    def build_tree():
+        """{folder/: {...}, file: rel path}: what the left pane shows; no hidden folder, no link."""
+        tree: dict = {}
+        for dp, dn, fn in os.walk(ROOT):
+            dn[:] = sorted(x for x in dn if not x.startswith(".") and not os.path.islink(os.path.join(dp, x)))
+            rel = Path(dp).relative_to(ROOT).parts
+            node = tree
+            for part in rel:
+                node = node.setdefault(part + "/", {})
+            for f in fn:
+                if not f.startswith(".") and not os.path.islink(os.path.join(dp, f)):
+                    node[f] = "/".join((*rel, f))
+        return tree
+
     def scan():
+        """The pages, rebuilt only when `stamp()` moved. shortcut: a file replaced by an older one with the same count goes unseen, restart serve."""
+        sig = stamp()
+        if memo[0] != sig:
+            memo[:] = [sig, scan_all(), build_tree()]
+        return memo[1]
+
+    def scan_all():
         """rel path -> {title, meta, body, state, by, at}, with seals checked by bowerbird's own hash and ledger."""
         try:
             ledger = bb.ledger_by_file()
@@ -192,24 +243,26 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
             ledger = {}
         docs = {}
         skip = set()
-        for p in sorted(ROOT.rglob("*.md")):
+        for p in md_files():
             rel = p.relative_to(ROOT)
             if p.is_symlink() or any(part.startswith(".") for part in rel.parts):  # never follow a link, never show a dotfile
                 continue
             key, text = rel.as_posix(), bb.read(p)
             if text is None:
                 continue
-            d = bb.meta(text)[0] or {}
+            fm = bb.meta(text)[0]
+            d = fm or {}
             es, valid = bb.reviews(d, key, text, ledger)
             last = (valid or es or [{}])[-1]
             ext, quorum = bb.seal_ext(p)
             humans = {str(e["by"]): e for e in valid if str(e.get("by", "")).startswith("human:")}  # who holds this exact version, each once
-            docs[key] = {"title": bb.title_of(d, text, p), "meta": d, "fm": bb.meta(text)[0] is not None, "body": bb.split(text)[1],
+            docs[key] = {"title": bb.title_of(d, text, p), "meta": d, "fm": fm is not None, "body": bb.split(text)[1],
                          "signers": [(k.removeprefix("human:"), v.get("comment", "")) for k, v in humans.items()],
                          "signed": f"{len(humans)} of {quorum}" if ext else "",
-                         "state": "derived" if bb.derived(p, ledger) else "unsealed" if not es else "sealed" if valid else "broken-seal",
-                         "by": last.get("by", ""), "at": last.get("at", "")}
-        for p, made in [(q, False) for q in bb.sealonly_files()] + [(q, True) for q in bb.derived_files()]:  # seal-only files: a page each, read-only; derived ones are marked, not sealed
+                         "state": "derived" if bb.derived(p, ledger) else ("exempt" if bb.exempt_file(p) else "unsealed") if not es else "sealed" if valid else "broken-seal",
+                         "by": last.get("by", ""), "at": last.get("at", ""),
+                         "lock": lock_of(es, valid)}
+        for p, made in [(q, False) for q in bb.sealonly_files()] + [(q, True) for q in bb.derived_files(ledger)]:  # seal-only files: a page each, read-only; derived ones are marked, not sealed
             rel = p.relative_to(ROOT)
             key = rel.as_posix()
             if made and key in docs:
@@ -223,8 +276,8 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
             es, valid = bb.reviews({}, key, text, ledger)
             last = (valid or es or [{}])[-1]
             docs[key] = {"title": key, "meta": {}, "fm": False, "body": "", "code": True, "text": text,
-                         "state": "derived" if made else "unsealed" if not es else "sealed" if valid else "broken-seal",
-                         "by": last.get("by", ""), "at": last.get("at", "")}
+                         "state": "derived" if made else ("exempt" if bb.exempt_file(p) else "unsealed") if not es else "sealed" if valid else "broken-seal",
+                         "by": last.get("by", ""), "at": last.get("at", ""), "lock": lock_of(es, valid)}
         SKIP[0] = skip  # one assignment, so a request in another thread never sees it half built
         return docs
 
@@ -260,26 +313,16 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
             return None
 
     def badge(d):
-        word = {"sealed": "sealed", "broken-seal": "seal broken by edit", "unsealed": "unsealed", "derived": "derived from the code"}[d["state"]]
+        word = {"sealed": "sealed", "broken-seal": "seal broken by edit", "unsealed": "unsealed", "derived": "derived from the code", "exempt": "intentionally unreviewed"}[d["state"]]
         who = f" {esc(str(d['by']))} {esc(str(d['at']))}" if d["by"] else ""
-        return f'<span class="b {d["state"]}">{word}</span>{who}'
+        lk = (f'<span class="b locked" title="locked: nothing may change this version" aria-label="locked">{LOCK_ICON}</span>' if d.get("lock") == "on"
+              else '<span class="b broken-seal" title="changed while locked: restore it">locked, changed</span>' if d.get("lock") == "broken" else "")
+        return f'<span class="b {d["state"]}">{word}</span>{lk}{who}'
 
     def nav(docs, cur):
         """The whole directory under the collection's root folder."""
-        tree = {}
-        for p in sorted(ROOT.rglob("*")):
-            rel = p.relative_to(ROOT)
-            if p.is_symlink() or any(x.startswith(".") for x in rel.parts) or rel.parts[-1] == ".DS_Store":
-                continue
-            if p.is_dir():
-                node = tree
-                for part in rel.parts:
-                    node = node.setdefault(part + "/", {})
-                continue
-            node = tree
-            for part in rel.parts[:-1]:
-                node = node.setdefault(part + "/", {})
-            node[rel.parts[-1]] = rel.as_posix()
+        scan()  # the tree is rebuilt with the pages, when something changed
+        tree = memo[2]
 
         newlink = lambda d: f'<a class=new href="/_new?dir={urllib.parse.quote(d.rstrip("/"))}">+ New file</a>'
 
@@ -293,9 +336,13 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                     continue
                 elif v in docs:
                     st = docs[v]["state"]
-                    out.append(f'<a href="{href(v)}" data-seal="{st}" title="{esc(docs[v]["title"])}" class="{"cur" if v == cur else ""}"><span class="dot {st}"></span>{esc(k)}</a>')
-                else:
-                    out.append(f'<a href="{href(v)}"><span class="dot none"></span>{esc(k)}</a>')
+                    lk = docs[v].get("lock")  # a gold lock pip on the dot: the dot still says sealed or changed, the pip says locked
+                    dot = f'<span class="dot lk {st}" title="locked">{LOCK_ICON}</span>' if lk in ("on", "broken") else f'<span class="dot {st}"></span>'
+                    out.append(f'<a href="{href(v)}" data-seal="{st}" title="{esc(docs[v]["title"])}" class="{"cur" if v == cur else ""}">{dot}{esc(k)}</a>')
+                else:  # not a page: grey (unrecognized), unless `seal.exempt` names it, which a person chose: violet
+                    ex = bb.exempt_file(ROOT / v)
+                    attr = ' data-seal=exempt title="intentionally unreviewed"' if ex else ""
+                    out.append(f'<a href="{href(v)}"{attr}><span class="dot {"exempt" if ex else "none"}"></span>{esc(k)}</a>')
             return "".join(out)
         return f"<details open><summary>{esc(ROOT.name)}/</summary>{walk(tree)}{newlink('')}<a class=new href=/_lint>Lint all</a><a class=new href=/_tags>Tags</a><a class=new href=/_tool/unarchive>Unarchive</a><a class=new href=/_tool/create>New knowledgebase</a></details>"
 
@@ -548,13 +595,17 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
             okf, _p, _r, t, d, label = bb.review_target(f, b, "")
         except (ValueError, OSError):
             return ""
-        extra = ""
-        if bb.fmt_of(_p) == "okf" and d.get("status") == "draft":
-            extra = '<label><input type=checkbox name=promote style="width:auto"> promote draft to stable (§5.4)</label>'
-        elif not okf and bb.fmt_of(_p) != "okf" and d.get("type") == "adr":
+        extra = ""  # what a person can rule on depends on what the file is: an okf concept has a status, a decision record an outcome, anything else (a note, a script) nothing
+        if okf or (bb.fmt_of(_p) == "markdown" and d.get("type") != "adr"):
+            cur = d.get("status") or "stable"
+            extra = ('<label>status <small>(written into the concept)</small><select name=status>' + f'<option value="">keep ({esc(cur)})'
+                     + "".join(f"<option>{x}" for x in bb.STATUSES if x != cur) + '</select></label>')
+        elif d.get("type") == "adr":
             extra = '<label>decision <small>(becomes the file status)</small><select name=decision required><option value="">choose<option>accepted<option>rejected</select></label>'
-        elif not okf and bb.fmt_of(_p) != "okf":
-            extra = '<label>decision <small>(optional)</small><select name=decision><option value="">none<option>accepted<option>rejected</select></label>'
+        if not okf and bb.seal_mod():  # a locking seal needs the add-on (not the setting); a lock already on shows pressed, and unpressing it lifts it
+            on = bb.locked(_p)
+            extra += (f'<label class=pill title="Lock: nothing may change this version (seal again unlocked to lift)"><input type=checkbox name=lock{" checked" if on else ""}>'
+                      f'<span aria-label="lock">{LOCK_ICON}</span></label>')
         msg = bb.review_message(label, okf, t, d, "", False)
         try:  # who already holds this exact version, and how many the seal policy wants
             _, valid = bb.reviews(d, key, t, bb.ledger_by_file())
@@ -587,7 +638,7 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                 raise ValueError(f"{key} changed while the prompt was open; nothing written | fix: review it again")
             bb.ATTEST = f"human:{rid}"  # the one place a human is recorded here: this click, with this typed id
             try:
-                asyncio.run(bb.seal(file=f, bundle=b, promote="promote" in form, decision=decision, comment=form.get("comment", [""])[0]))
+                asyncio.run(bb.seal(file=f, bundle=b, decision=decision, lock="lock" in form, status=form.get("status", [""])[0], comment=form.get("comment", [""])[0]))
             finally:
                 bb.ATTEST = ""
         return f"sealed as human:{rid}"
@@ -869,10 +920,15 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                 lst = lambda xs: ("<ul>" + "".join(
                     f'<li><a href="{href(x)}" class="{"" if x in docs or (ROOT / x).exists() else "broken"}">{esc(docs[x]["title"][:40] if x in docs else x)}</a></li>' for x in xs) + "</ul>") if xs else "<small>none</small>"
                 right = f'<h4>On this page</h4>{md.toc}<h4>Linked from ({len(back)})</h4>{lst(back)}<h4>Links to ({len(out)})</h4>{lst(out)}'
-                if fact_entries:  # the page's facts are a tab beside the page's own links
-                    right = (f'<div class=tabs><button class=on onclick="tabs(this,\'pg\')">Page</button>'
-                             f'<button onclick="tabs(this,\'facts\')">Facts ({len(fact_entries)})</button></div>'
-                             f'<div id=t-pg>{right}</div><div id=t-facts hidden>{F.bibliography(fact_entries)}</div>')
+                tags = ""
+                if d["fm"]:  # any page with frontmatter can carry tags, whatever its format
+                    tl = meta.get("tags") if isinstance(meta.get("tags"), list) else []
+                    tags = ("".join(f'<a class=b href="/_search?mode=tags&q={uq(str(t))}">{esc(str(t))}</a> ' for t in tl) or "<small>no tags yet</small>") + post(
+                        "/_settags", hidden({"file": rel}) + f'<label>tags <small>(comma separated)</small><input name=tags value="{esc(", ".join(map(str, tl)))}"></label>', "Set tags")
+                if fact_entries or tags:  # the page's facts and tags are tabs beside the page's own links
+                    btn = lambda t, label, on="": f'<button data-t={t}{" class=on" if on else ""} onclick="tabs(this,\'{t}\')">{label}</button>'
+                    right = (f'<div class=tabs>{btn("pg", "Page", 1)}' + (btn("facts", f"Facts ({len(fact_entries)})") if fact_entries else "") + (btn("tags", "Tags") if tags else "") + "</div>"
+                             f'<div id=t-pg>{right}</div>' + (f'<div id=t-facts hidden>{F.bibliography(fact_entries)}</div>' if fact_entries else "") + (f'<div id=t-tags hidden>{tags}</div>' if tags else ""))
                 tf, tb = tfile(rel)
                 made = d["state"] == "derived"  # built from the code: nothing for a person to seal
                 seal_btn = "" if made else '<button onclick="document.getElementById(\'sealdlg\').showModal()">Seal…</button>'
@@ -885,9 +941,7 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                            f'<details class=menu><summary title="move, archive, delete, seal" aria-label="more">⚙</summary><div>'
                            f'<a href="/_tool/move?file={uq(tf)}&bundle={uq(tb)}">Move</a><a href="/_tool/archive?file={uq(tf)}&bundle={uq(tb)}">Archive</a>'
                            f'<a href="/_delete?f={uq(rel)}">Delete</a>{seal_btn}</div></details></div>')
-                tags = (post("/_settags", hidden({"file": rel}) + f'<label>tags <small>(comma separated)</small><input name=tags value="{esc(", ".join(map(str, meta.get("tags") or [])) if isinstance(meta.get("tags"), list) else "")}"></label>', "Set tags")
-                        if d["fm"] else "")  # any page with frontmatter can carry tags, whatever its format
-                return self.send_bytes(page(d["title"], nav(docs, rel), head + htm + ("" if made else seal_dialog(rel)) + tags, bar + right, rel))
+                return self.send_bytes(page(d["title"], nav(docs, rel), head + htm + ("" if made else seal_dialog(rel)), bar + right, rel))
             if not rel:  # no root index.md: the shell, with nothing in the reading or details panes
                 return self.send_bytes(page(ROOT.name, nav(docs, ""), "<p><small>Pick a file from the tree, or search.</small></p>"))
             super().do_GET()

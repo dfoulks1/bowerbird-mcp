@@ -65,7 +65,7 @@ Nine kinds. The first four are in `bowerbird-mcp`; the other five are the [fact 
 | `file` | `src/app.py#L10-20` | the lines still hold the words (the whole file without `#L`) | yes |
 | `internal` | `docs/tools.md#Links` | the page, or that heading's section, still holds the words | yes |
 | `key` | `pyproject.toml project.version` | the value at that path in a JSON, YAML or TOML file is what it was | yes |
-| `git` | `tag v2.3.0` or `file main docs/x.md` | the tag, or the file at that revision, is what it was | yes |
+| `git` | `tag v2.3.0` or `file main docs/x.md` (an alias first for another repo: `infra tag v1.2`) | the tag, or the file at that revision, is what it was | yes |
 | `until` | `2026-12-31` | today is on or before the date | yes |
 | `manual` | `ops standup` | a person says it still holds | no: it asks a person, so an agent's run skips it |
 | `script` | `uvver` or `latest v2` | the command's output is what it was | yes (only a command declared in the root `bower.yaml`) |
@@ -151,6 +151,8 @@ facts:
     ticket: {server: jira, tool: get_issue, arg: issue_key, watch: fields.status.name}
   scripts:             # the fact pack's `script` kind: an argument list, run with no shell
     uvver: {cmd: [uv, --version]}
+  repos:               # the pack's `git` kind in another repository: an alias for a local checkout
+    infra: ~/src/infra
   manual_days: 90      # the pack's `manual` kind: skip the question for this many days after a yes
 ```
 

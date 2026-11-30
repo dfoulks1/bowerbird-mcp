@@ -307,18 +307,18 @@ use cases drive changes to it. Core stays one file.</p>
 </ul>
 <pre class="highlight"><code>Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</code></pre>
 <h2 id="running-the-checks">Running the checks<a class="headerlink" href="#running-the-checks" title="Link to this section">#</a></h2>
-<pre class="highlight"><code class="language-sh">tools/QA.sh                      # every check a release asks for, in one command (needs uv); PYTHONS="3.12" tools/QA.sh for one Python
+<pre class="highlight"><code class="language-sh">tools/qa.py                      # every check a release asks for, in parallel (needs uv); --ruff --mypy, --tests -P 3.12, --quick, --list pick some
 uv run test_bowerbird_mcp.py     # self-check against throwaway bundles
 uv run --with rdflib --with sqlite-vec --with hnswlib test_bowerbird_mcp.py   # also the optional backends (skipped otherwise)</code></pre>
-<p><code>tools/QA.sh</code> runs the tests with every optional backend on Python 3.10 to 3.14, checks that <code>docs-src/tools.md</code> is what the
-tools' docstrings produce, that <code>docs/</code> is a fresh build of <code>docs-src/</code>, and that <code>uv.lock</code> matches <code>pyproject.toml</code>. It
-changes nothing in the working tree and stops at the first failure.</p>
+<p><code>tools/qa.py</code> runs the checks in parallel: the tests with every optional backend on Python 3.10 to 3.14, that <code>docs-src/tools.md</code> is what the
+tools' docstrings produce, that <code>docs/</code> is a fresh build of <code>docs-src/</code>, that <code>uv.lock</code> matches <code>pyproject.toml</code>, the wheel, the versions, ruff and mypy.
+It runs them all and lists every failure at the end. It changes nothing in the working tree unless you pass <code>--rebuild</code> or <code>--fix</code>.</p>
 <h2 id="releasing">Releasing<a class="headerlink" href="#releasing" title="Link to this section">#</a></h2>
 <ol>
 <li>Set <code>version</code> in <code>pyproject.toml</code>, <code>VERSION</code> in <code>bowerbird_mcp.py</code> (a test checks they agree), run <code>uv lock</code> (the
    lockfile records the version), and add a section to <code>CHANGELOG.md</code>. For a new major version, also change the pin <code>create</code>
    writes into <code>.mcp.json</code> (<code>MCP_JSON</code> in <code>bowerbird_mcp.py</code>) and the <code>bowerbird-mcp[skos]&gt;=N,&lt;N+1</code> example in
-   <code>docs-src/formats/skos.md</code>. Then run <code>tools/QA.sh</code>.</li>
+   <code>docs-src/formats/skos.md</code>. Then run <code>tools/qa.py</code>.</li>
 <li>Seal the pages a person has reviewed, rebuild the docs site (below) and commit. Merge to <code>main</code>.</li>
 <li>Tag the merge commit on <code>main</code>, <code>git tag -a vX.Y.Z</code>, and push the tag. No GitHub release is cut unless the owner asks: the tag and the <code>CHANGELOG.md</code> section are the record.</li>
 <li>Publish to PyPI by hand, from the tag, after the checks above pass. One package, <code>bowerbird-mcp</code>: the six add-ons are modules in its wheel.</li>
@@ -337,7 +337,7 @@ tool or <code>docs-src/</code>, rebuild locally and commit both:</p>
 uvx --with pymdown-extensions mkdocs build    # docs-src/ -&gt; docs/</code></pre>
 <p><code>docs-src/</code> is also a collection (its own <code>bower.yaml</code>): a person reviews each page and seals it, and the build draws each
 page's review badge from <code>docs-src/.waxseals.yaml</code> (<code>hooks/seal_banner.py</code>). So seal first, then build, then commit
-<code>docs/</code>: a build made before a seal is stale, and <code>tools/QA.sh</code> fails it. See what still needs a review with:</p>
+<code>docs/</code>: a build made before a seal is stale, and <code>tools/qa.py</code> fails it. See what still needs a review with:</p>
 <pre class="highlight"><code class="language-sh">uv run bowerbird_mcp.py seal check=true --config docs-src/bower.yaml</code></pre>
 <p><code>tools.md</code> is built from the code and left out of the review policy (<code>/tools.md</code> in <code>seal.exempt</code>). <code>mkdocs serve</code>
 loads <code>hooks/</code> once, so restart the preview after changing them.</p></article>

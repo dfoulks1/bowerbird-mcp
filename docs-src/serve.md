@@ -112,20 +112,22 @@ host check as every page; a hidden file or one outside the collection is a 400 w
 
 ```json
 {"file": "notes/deploy.md",
- "seal": {"state": "sealed", "by": "human:ann", "at": "2026-11-23T10:00:00Z", "decision": null,
+ "seal": {"state": "sealed", "by": "human:ann", "at": "2026-11-23T10:00:00Z", "decision": null, "locked": false,
           "signers": [{"by": "human:ann", "at": "2026-11-23T10:00:00Z", "comment": "read it"}], "quorum": null, "count": null},
  "facts": [{"n": 1, "id": "1", "kind": "file", "source": "deploy.sh#L10-14", "claim": "...", "line": 12, "status": "checked", "at": "...", "method": "same words", "meta": {"id": 1}, "due": false, "label": "checked ..."}]}
 ```
 
-`state` is `sealed`, `broken-seal` (edited since), `unsealed` or `derived`. `quorum` is set only where the [seal extensions](sealing.md#several-signers-and-a-quorum-the-seal-extensions-add-on) are on, and `count` only with `count: true` as well. The same
+`state` is `sealed`, `broken-seal` (edited since), `unsealed`, `derived`, or `exempt` (unsealed and left out of review by `seal.exempt`: intentionally unreviewed, shown violet). `locked` is true while a [locking seal](sealing.md#locking-a-file-an-accepted-adr-say) holds. `quorum` is set only where the [seal extensions](sealing.md#several-signers-and-a-quorum-the-seal-extensions-add-on) are on, and `count` only with `count: true` as well. The same
 data is `page_state(file)` in `bowerbird_mcp.py`, and `bowerbird_facts.render` gives the facts' side without the server.
 
 ## Seal from the browser
 
 **Seal** (the gear) opens a dialog that shows what the MCP prompt shows: the file, its title, word count and
 full sha256, under the heading "Confirm seal: <file>", and, with the seal extensions, who has already sealed this version (`signed: 1 of 2 (ann)`). You tick that you reviewed it, type your id, optionally leave a one-line comment (kept with the seal), and Bowerbird records `human:<your id>` for
-exactly that text. A draft concept can be promoted to stable in the same step, and a decision record can be marked accepted
-or rejected. If the page changed while the dialog was open, nothing is written and you review it again.
+exactly that text. What else it asks depends on the file: a decision record (ADR, MADR, ADR+) must be marked accepted or rejected; an OKF
+concept gets a status (keep, draft, stable or deprecated); a script, a plain note or any other file has nothing to rule on, so it gets no decision. Any file but an OKF concept also gets a
+**lock** pill (a lock icon). Press it and the seal also [locks the file](sealing.md#locking-a-file-an-accepted-adr-say); a file that is already locked shows the pill pressed, and sealing with it
+unpressed lifts the lock. If the page changed while the dialog was open, nothing is written and you review it again. A locked page's badge carries the lock icon.
 
 The server never seals by itself. Editing a sealed page afterwards breaks its seal, and the badge says so until you
 review it again. See [Sealing](sealing.md) for what a seal means.

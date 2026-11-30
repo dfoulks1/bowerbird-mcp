@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 00 — Context
 
 Baseline context for KnowledgeBaseMCP. The brief (`rewrite-brief.md`) builds

@@ -262,7 +262,7 @@
           </nav>
         
         <article><h1 id="status-badges">Status badges<a class="headerlink" href="#status-badges" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-24T00:25:31Z</p>
+<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-30T15:18:48Z</p>
 
 <p>A status badge says, at a glance, whether a person has reviewed something and whether it still holds. Bowerbird already keeps the
 facts a badge needs: <code>.waxseals.yaml</code> (who reviewed which version of a file) and <code>.facts.yaml</code> (the last check of each
@@ -289,6 +289,18 @@ files, at the time you build or run a command.</p>
 <td>it was sealed, then changed</td>
 </tr>
 <tr>
+<td>locked (bold, with a gold lock), with the date</td>
+<td>the seal is a <a href="../sealing/#locking-a-file-an-accepted-adr-say">locking seal</a> and still holds</td>
+</tr>
+<tr>
+<td>locked, but changed since its last review</td>
+<td>a locked file was edited (<code>seal check</code> fails it as <code>locked_file_changed</code>)</td>
+</tr>
+<tr>
+<td>intentionally unreviewed (violet)</td>
+<td>no person sealed it and <code>seal.exempt</code> leaves it out: a person chose that</td>
+</tr>
+<tr>
 <td>not yet reviewed</td>
 <td>no person has sealed it</td>
 </tr>
@@ -298,9 +310,9 @@ files, at the time you build or run a command.</p>
 </tr>
 </tbody>
 </table>
-<p>The badge is a <code>&lt;p class="seal-badge" data-state="reviewed|edited|unreviewed|derived"&gt;</code>. Colour comes from the CSS in
+<p>The badge is a <code>&lt;p class="seal-badge" data-state="reviewed|locked|edited|unreviewed|exempt|derived"&gt;</code>. Colour comes from the CSS in
 <code>docs-src/css/custom.css</code> (<code>.seal-badge[data-state="reviewed"] { --seal: var(--bs-success); }</code> and so on), and the wording from the
-hook, so both are yours to change. The hook is listed under <code>hooks:</code> in <code>mkdocs.yml</code>. It reads only <code>.waxseals.yaml</code>, so commit that file; a
+hook, so both are yours to change. The hook is listed under <code>hooks:</code> in <code>mkdocs.yml</code>. It reads <code>.waxseals.yaml</code>, so commit that file (and, for the intentionally unreviewed badge, the <code>seal.exempt</code> globs in <code>bower.yaml</code>); a
 page the generator has not recorded, or that was edited since, is not badged as derived.</p>
 <p><strong>Fact blocks</strong> are drawn by the same hook as a quotation with a <code>fact-badge</code> (<code>data-state="unchecked|checked|drifted"</code>) that says
 when it was last checked and how. It reads the <code>.facts.yaml</code> beside the page, so commit that file. The badge is a link: it goes to the page's <strong>bibliography</strong>, a

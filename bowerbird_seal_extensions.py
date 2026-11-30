@@ -19,7 +19,7 @@ def expand(line: dict) -> list:
 def collapse(entries: list, quorum: int = 1) -> dict:
     """One ledger line for a file's seals, which all bind the same bytes. A quorum above 1 is kept in the line, so a badge can say "2 of 3" without reading the policy."""
     first = entries[0]
-    keep = ("by", "at", "bowerbird", "comment", "decision")
+    keep = ("by", "at", "bowerbird", "comment", "decision", "lock")
     return {"file": first["file"], "sha256": first.get("sha256"), **({"quorum": quorum} if quorum > 1 else {}),
             "seals": [{k: e[k] for k in keep if e.get(k) is not None} for e in entries]}
 
@@ -35,6 +35,11 @@ def signers(valid: list) -> set:
     return {str(e["by"]) for e in valid if str(e.get("by", "")).startswith("human:")}
 
 
+def locked(valid: list) -> bool:
+    """Does a locking seal (`lock: true`) hold on this version? Then only a person's new seal of the file may change it."""
+    return any(e.get("lock") for e in valid)
+
+
 def register(bb):
     """The entry point: hand bowerbird-mcp these helpers."""
-    bb.register_seal_extension(types.SimpleNamespace(expand=expand, collapse=collapse, merge=merge, signers=signers))
+    bb.register_seal_extension(types.SimpleNamespace(expand=expand, collapse=collapse, merge=merge, signers=signers, locked=locked))

@@ -294,7 +294,7 @@
           </nav>
         
         <article><h1 id="markdown">Markdown<a class="headerlink" href="#markdown" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-24T00:30:33Z</p>
+<p class="seal-badge" data-state="edited">AI Generated, edited since its last human review</p>
 
 <p><strong>Use it when</strong> you have a folder of notes and want to ask questions of it and know which of them a person has
 checked. There is nothing to learn and nothing to convert.</p>
@@ -385,7 +385,7 @@ elsewhere (as the Guide includes the README) is marked as not covered for that t
 the source, a build step that reads <code>.waxseals.yaml</code>), but this site does not ship that hook and it is untested there.</p>
 <h3 id="order-matters">Order matters<a class="headerlink" href="#order-matters" title="Link to this section">#</a></h3>
 <p>The badge comes from the ledger, so every new seal changes the built site. Seal first, then build, then commit the build.
-This repository's <code>tools/QA.sh</code> checks that the committed site matches a fresh build, so a build made before sealing fails it.</p>
+This repository's <code>tools/qa.py</code> checks that the committed site matches a fresh build, so a build made before sealing fails it.</p>
 <h3 id="what-it-does-not-do">What it does not do<a class="headerlink" href="#what-it-does-not-do" title="Link to this section">#</a></h3>
 <ul>
 <li>It does not check that the reviewer read the page. The prompt shows the start of the file; the reviewer is trusted to have

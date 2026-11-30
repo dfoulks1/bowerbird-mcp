@@ -10,3 +10,4 @@ change the ADR and run the script again. An ADR's own header outranks this table
 | [ADR-003](ADR-003-fact-block-grammar.md) | A fact is `[fact.KIND]{metadata}(source) claim [fact.end]`, and nothing else is needed | design | accepted | landed |
 | [ADR-004](ADR-004-okf-records-in-shared-files.md) | OKF keeps its reviews and facts in the shared files, and import and export convert | architecture | accepted | landed |
 | [ADR-005](ADR-005-seal-extensions-addon.md) | The optional parts of sealing are the seal-extensions add-on | architecture | accepted | partial |
+| [ADR-006](ADR-006-loader-hook-and-sphinx.md) | A `register_loader` hook for non-markdown formats, and `[sphinx]` as its first user | architecture | proposed | not started |

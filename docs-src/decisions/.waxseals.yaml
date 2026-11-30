@@ -1,7 +1,7 @@
 # .waxseals.yaml: the review of each file (`seal`): the latest, or with seal.extensions every person's seal of its current version;
 # an edit breaks them, git has the earlier ones. Commit it.
-- {file: ADR-001-fact-kinds-core-and-pack.md, sha256: 18b629aca709f520967b74dee5506f7add0260048377d96c45759e6ad961315f, by: 'human:dfoulks', at: '2026-11-24T00:27:42Z', bowerbird: 2.3.0, decision: accepted}
-- {file: ADR-002-format-plugins.md, sha256: 3b582b342a6cb2d52596b72db0b8d54bfe571abcfa4f1b4a5b461a6c92a2ae7a, by: 'human:dfoulks', at: '2026-11-24T00:27:53Z', bowerbird: 2.3.0, decision: accepted}
-- {file: ADR-003-fact-block-grammar.md, sha256: 91bc46b47c8586a7d8fc1117899974022aa395bbb63a0cc09bb3c48fc178c8a6, by: 'human:dfoulks', at: '2026-11-23T17:09:54Z', bowerbird: 2.2.0, decision: accepted}
-- {file: ADR-004-okf-records-in-shared-files.md, sha256: fe51261c408b9c0bae6f55d052b528d61c2ceeeeb465373196b7904338e309e3, by: 'human:dfoulks', at: '2026-11-23T23:31:06Z', bowerbird: 2.2.0, decision: accepted}
-- {file: ADR-005-seal-extensions-addon.md, sha256: a7a6a572be444b16319bf09973024e89108e40fb3ecc7e60bf58c68a13ac1fc0, by: 'human:dfoulks', at: '2026-11-24T00:28:17Z', bowerbird: 2.3.0, decision: accepted}
+- {file: ADR-001-fact-kinds-core-and-pack.md, sha256: 8751e2adb1bbf075b86d23b8555f3c5ecee9891d1baf342c9ef5297f2f235b83, by: 'human:dfoulks', at: '2026-11-30T14:30:57Z', bowerbird: 2.3.0, decision: accepted, lock: true}
+- {file: ADR-002-format-plugins.md, sha256: c0ba1297952fe21044a14a26516a8dabe7f29c227768ca2e53643c3a67895e78, by: 'human:dfoulks', at: '2026-11-30T14:31:07Z', bowerbird: 2.3.0, decision: accepted, lock: true}
+- {file: ADR-003-fact-block-grammar.md, sha256: 03963d5b9d5f9657a77cef524abbdb41da4ff638a52838908e164c4211d00894, by: 'human:dfoulks', at: '2026-11-30T14:31:17Z', bowerbird: 2.3.0, decision: accepted, lock: true}
+- {file: ADR-004-okf-records-in-shared-files.md, sha256: 146ad605b9ce6e6c9c173eea6ba14cb72b545cc6d3644eceaf997e93a3051d20, by: 'human:dfoulks', at: '2026-11-30T14:31:26Z', bowerbird: 2.3.0, decision: accepted, lock: true}
+- {file: ADR-005-seal-extensions-addon.md, sha256: f7249906eeec8fd3d76c9b06631237d440b83510cde6a0de3c67a5d2b2c408c6, by: 'human:dfoulks', at: '2026-11-30T14:31:36Z', bowerbird: 2.3.0, decision: accepted, lock: true}

@@ -40,21 +40,21 @@ use cases drive changes to it. Core stays one file.
 ## Running the checks
 
 ```sh
-tools/QA.sh                      # every check a release asks for, in one command (needs uv); PYTHONS="3.12" tools/QA.sh for one Python
+tools/qa.py                      # every check a release asks for, in parallel (needs uv); --ruff --mypy, --tests -P 3.12, --quick, --list pick some
 uv run test_bowerbird_mcp.py     # self-check against throwaway bundles
 uv run --with rdflib --with sqlite-vec --with hnswlib test_bowerbird_mcp.py   # also the optional backends (skipped otherwise)
 ```
 
-`tools/QA.sh` runs the tests with every optional backend on Python 3.10 to 3.14, checks that `docs-src/tools.md` is what the
-tools' docstrings produce, that `docs/` is a fresh build of `docs-src/`, and that `uv.lock` matches `pyproject.toml`. It
-changes nothing in the working tree and stops at the first failure.
+`tools/qa.py` runs the checks in parallel: the tests with every optional backend on Python 3.10 to 3.14, that `docs-src/tools.md` is what the
+tools' docstrings produce, that `docs/` is a fresh build of `docs-src/`, that `uv.lock` matches `pyproject.toml`, the wheel, the versions, ruff and mypy.
+It runs them all and lists every failure at the end. It changes nothing in the working tree unless you pass `--rebuild` or `--fix`.
 
 ## Releasing
 
 1. Set `version` in `pyproject.toml`, `VERSION` in `bowerbird_mcp.py` (a test checks they agree), run `uv lock` (the
    lockfile records the version), and add a section to `CHANGELOG.md`. For a new major version, also change the pin `create`
    writes into `.mcp.json` (`MCP_JSON` in `bowerbird_mcp.py`) and the `bowerbird-mcp[skos]>=N,<N+1` example in
-   `docs-src/formats/skos.md`. Then run `tools/QA.sh`.
+   `docs-src/formats/skos.md`. Then run `tools/qa.py`.
 2. Seal the pages a person has reviewed, rebuild the docs site (below) and commit. Merge to `main`.
 3. Tag the merge commit on `main`, `git tag -a vX.Y.Z`, and push the tag. No GitHub release is cut unless the owner asks: the tag and the `CHANGELOG.md` section are the record.
 4. Publish to PyPI by hand, from the tag, after the checks above pass. One package, `bowerbird-mcp`: the six add-ons are modules in its wheel.
@@ -82,7 +82,7 @@ uvx --with pymdown-extensions mkdocs build    # docs-src/ -> docs/
 
 `docs-src/` is also a collection (its own `bower.yaml`): a person reviews each page and seals it, and the build draws each
 page's review badge from `docs-src/.waxseals.yaml` (`hooks/seal_banner.py`). So seal first, then build, then commit
-`docs/`: a build made before a seal is stale, and `tools/QA.sh` fails it. See what still needs a review with:
+`docs/`: a build made before a seal is stale, and `tools/qa.py` fails it. See what still needs a review with:
 
 ```sh
 uv run bowerbird_mcp.py seal check=true --config docs-src/bower.yaml

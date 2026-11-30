@@ -41,6 +41,8 @@
 - **The page does not show my change.** A file change shows on refresh; a change to `bower.yaml`, or an update to
   Bowerbird, needs `serve restart`.
 - **I lost the shell it started in.** Press ⏻ in the top bar of the page, or run `serve stop` from anywhere.
+- **A large code file is slow to open.** Serve colours a seal-only file with Pygments when it is installed, and highlighting a big file takes seconds on every
+  view. Files over 512 KB are not shown at all. Uninstall Pygments (`pip uninstall pygments`) to get plain numbered text, or seal the file from the CLI and skip its page.
 
 More in [Serve](serve.md).
 

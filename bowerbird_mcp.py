@@ -205,6 +205,7 @@ EXAMPLE_CONFIG = """\
 # together in one ledger line, and quorum: N (2 or more needs extensions: true) makes `seal check` fail until N different people
 # have. count: true (needs extensions) counts those people as the file's importance: `list` and `passages` show the number, and a search ranks
 # a file a little higher for each. A comment on a seal needs none of this: every seal can carry one.
+# A locking seal needs no setting either: `seal lock=true` (in serve, the lock pill) freezes a file such as an accepted ADR; `seal check` then flags any change to it.
 # seal: {exempt: [], exempt_status: [proposed, draft], extensions: false, quorum: 1, count: false}
 
 # Where an OKF concept keeps its reviews and facts: frontmatter (`verified`, `sources`, the 2.2 way) or files (the ledger and the [fact.*] blocks,
@@ -411,13 +412,14 @@ def check(c, f):
                         and all(isinstance(a, str) for a in v["cmd"]) and isinstance(v.get("timeout", 30), int)
                         and not isinstance(v.get("timeout", 30), bool) and v.get("timeout", 30) > 0)
     days = fc.get("manual_days", 1) if isinstance(fc, dict) else 1
-    if (not isinstance(fc, dict) or set(fc) - {"mcp", "types", "scripts", "manual_days"} or not isinstance(fc.get("mcp", {}), dict) or not isinstance(fc.get("types", {}), dict)
-            or not isinstance(fc.get("scripts", {}), dict) or isinstance(days, bool) or not isinstance(days, int) or days < 1
+    if (not isinstance(fc, dict) or set(fc) - {"mcp", "types", "scripts", "repos", "manual_days"} or not isinstance(fc.get("mcp", {}), dict) or not isinstance(fc.get("types", {}), dict)
+            or not isinstance(fc.get("scripts", {}), dict) or not isinstance(fc.get("repos", {}), dict) or isinstance(days, bool) or not isinstance(days, int) or days < 1
+            or not all(re.fullmatch(r"[A-Za-z0-9_-]+", str(n)) and n not in ("tag", "file") and isinstance(v, str) and v for n, v in fc.get("repos", {}).items())
             or not all(shape(v) for v in fc.get("mcp", {}).values())
             or not all(re.fullmatch(r"[A-Za-z0-9_-]+", str(n)) and script(v) for n, v in fc.get("scripts", {}).items())
             or not all(re.fullmatch(r"[a-z]+", str(n)) and n not in BUILTIN_KINDS and shape(v, ("server",)) for n, v in fc.get("types", {}).items())):
         raise SystemExit(f"error: {f}: facts takes mcp: {{server: {{tool, arg, watch}}}}, types: {{name: {{server, tool, arg, watch}}}} (a name of lowercase letters, "
-                         f"not {', '.join(BUILTIN_KINDS)}), scripts: {{name: {{cmd: [argument list], timeout}}}} and manual_days: N "
+                         f"not {', '.join(BUILTIN_KINDS)}), scripts: {{name: {{cmd: [argument list], timeout}}}}, repos: {{alias: path to a checkout}} and manual_days: N "
                          "| fix: facts: {types: {ticket: {server: jira, tool: get_issue, arg: issue_key, watch: fields.status.name}}}")
     if not isinstance(c.get("bowers", []), list) or not all(isinstance(x, str) for x in c.get("bowers", [])):
         raise SystemExit(f"error: {f}: bowers must be a list of folders | fix: bowers: [docs-src, adr/*]")
@@ -637,7 +639,7 @@ def user_id() -> str:
     return envvar("USER") or str(CFG.get("user") or "")
 
 
-VERSION = "2.3.0"  # keep equal to `version` in pyproject.toml (a test checks)
+VERSION = "2.3.2"  # keep equal to `version` in pyproject.toml (a test checks)
 OKF_VERSION = "0.2"
 RESERVED = ("index.md", "log.md")  # §3.1
 ARCHIVE = "archive"  # archive/: a collection within the collection, read-only, set apart from the live one
@@ -838,8 +840,14 @@ def _no_timestamps(cls):
     return cls
 
 
+try:
+    from yaml import CSafeLoader as _YamlLoader  # libyaml: about half a scan
+except ImportError:
+    from yaml import SafeLoader as _YamlLoader  # type: ignore[assignment]
+
+
 @_no_timestamps
-class Loader(yaml.SafeLoader):
+class Loader(_YamlLoader):
     """Timestamps stay strings, exactly as written."""
 
 
@@ -856,8 +864,10 @@ def read(p: Path):
         return None
 
 
-def write(p: Path, text: str):
-    """Atomic write that keeps a file's CRLF line endings and BOM."""
+def write(p: Path, text: str, force: bool = False):
+    """Atomic write that keeps a file's CRLF line endings and BOM. A file under a locking seal is refused (force: a person's own seal, which may change or lift it)."""
+    if not force and locked(p):
+        raise ValueError(f"{p.name} is locked by a person's seal | fix: do not edit it; amend or supersede it (ADR), or the person lifts the lock by sealing it again without lock")
     old = p.read_bytes() if p.exists() else b""
     if b"\r\n" in old:
         text = text.replace("\n", "\r\n")
@@ -2344,6 +2354,8 @@ def adr_status(t: str, decision: str, who: str, on: str) -> str:
     and when (`status-note`, and for accepted `ratified-by` and `ratified-on`), and its History gets a line holding the values it had."""
     d = meta(t)[0] or {}
     old, old_note = str(d.get("status") or ""), str(d.get("status-note") or "")
+    if old.lower() == decision and (not ("built" in d or "kind" in d) or old_note):
+        return t  # already ruled: writing again would only re-date it and add a History line
     pat = re.compile(r"(^#{1,6}[ \t]+Status[ \t]*\n\s*|^[ \t]*[*-][ \t]+Status:[ \t]*)(\S[^\n]*)", re.MULTILINE | re.IGNORECASE)
     if "status" not in d and pat.search(split(t)[1]):
         t = pat.sub(lambda m: m.group(1) + decision, t, count=1)
@@ -3321,6 +3333,14 @@ def seal_n(valid: list) -> int:
     return len(m.signers(valid))
 
 
+def locked(p) -> bool:
+    """Does a locking seal (seal extensions, `lock: true`) hold on the file at p: sealed by a person, and not changed since?"""
+    p = Path(p)
+    if seal_mod() is None or not p.is_file() or (text := read(p)) is None:
+        return False
+    return seal_mod().locked(reviews({}, os.path.relpath(p, ROOT), text, ledger_by_file())[1])
+
+
 def quorum_gap(key: str, valid: list):
     """'n of q' when the seal extensions need more different people to have reviewed this version of the file than have, else None."""
     on, q = seal_ext(ROOT / key)
@@ -3376,7 +3396,7 @@ def ledger_by_file() -> dict:
 def ledger_text(by_file: dict, base: Path = ROOT) -> str:
     """The ledger file: a header and one dense line per file, in path order. A value is an entry, or a list of them (the seals of a file).
     base: the folder the ledger sits in, which the file names are relative to."""
-    dump = lambda e: yaml.dump({k: e[k] for k in ("file", "sha256", "quorum", "by", "at", "bowerbird", "decision", "comment", "derived", "seals") if e.get(k) is not None},
+    dump = lambda e: yaml.dump({k: e[k] for k in ("file", "sha256", "quorum", "by", "at", "bowerbird", "decision", "comment", "lock", "derived", "seals") if e.get(k) is not None},
                                Dumper=Dumper, default_flow_style=True, sort_keys=False, allow_unicode=True, width=10 ** 6).strip()
 
     def line(k):
@@ -3476,8 +3496,9 @@ def page_state(file: str) -> dict:
     last = (valid or es or [{}])[-1]
     humans = {str(e["by"]): e for e in valid if str(e.get("by", "")).startswith("human:")}
     ext, quorum = seal_ext(p)
-    seal = {"state": "derived" if derived(p, led) else "unsealed" if not es else "sealed" if valid else "broken-seal",
+    seal = {"state": "derived" if derived(p, led) else ("exempt" if exempt_file(p) else "unsealed") if not es else "sealed" if valid else "broken-seal",
             "by": last.get("by"), "at": last.get("at"), "decision": last.get("decision"),
+            "locked": bool(seal_mod() and seal_mod().locked(valid)),
             "signers": [{"by": b, "at": e.get("at"), "comment": e.get("comment")} for b, e in humans.items()],
             "quorum": quorum if ext else None, "count": seal_n(valid) if seal_count_on(p) else None}
     F = facts_mod()
@@ -3632,6 +3653,12 @@ def seal_policy(p) -> tuple:
     return (d, *_POLICY[key])
 
 
+def exempt_file(p) -> bool:
+    """Does the seal policy leave the file at p out of review (`seal.exempt`)? A person chose that: it is intentionally unreviewed, not undone."""
+    sd, req, _ = seal_policy(p)
+    return not any(rx.fullmatch(os.path.relpath(p, sd)) for rx in req)
+
+
 def seal_only(want) -> list:
     """Files in seal-only folders that want(p) accepts (the ledger, bower.yaml and .env are never reviewed this way;
     git-ignored files are skipped)."""
@@ -3646,16 +3673,16 @@ def sealonly_files() -> list:
     return seal_only(lambda p: any(rx.fullmatch(os.path.relpath(p, seal_policy(p)[0])) for rx in seal_policy(p)[1]))
 
 
-def derived_files() -> list:
-    """The files in seal-only folders that a generator recorded as built from the code (see `derived`)."""
-    led = ledger_by_file()
+def derived_files(led: dict | None = None) -> list:
+    """The files in seal-only folders that a generator recorded as built from the code (see `derived`). led: the ledger, when the caller has it."""
+    led = ledger_by_file() if led is None else led
     return seal_only(lambda p: derived(p, led))
 
 
 def signatures(since: str = "") -> dict:
     """`seal check=true`: does every file the policy covers have a review by a human that still holds? Findings:
     unsigned (required, none), stale_signature (reviewed, then edited; for any reviewed file), claims_accepted (its own
-    status says accepted, no review), unreadable (required, not UTF-8 text), orphan_signature (a ledger entry for a file that
+    status says accepted, no review), unreadable (required, not UTF-8 text), locked_file_changed (changed under a locking seal; run in pre-commit and CI to refuse the commit), orphan_signature (a ledger entry for a file that
     is gone; a warning). Every file is checked except those `seal.exempt` leaves out; in seal-only that is every text file of the folder."""
     ledger = ledger_by_file()
     keep = changed(ROOT, since) if since else None
@@ -3678,6 +3705,9 @@ def signatures(since: str = "") -> dict:
         es, valid = reviews(d, key, text, ledger)
         human = [e for e in valid if str(e.get("by", "")).startswith("human:")]
         status = str(d.get("status") or "").lower()
+        if any(e.get("lock") for e in es) and len(valid) < len(es):  # a locking seal whose bytes are gone: the file was changed while locked
+            findings.append(flag("locked_file_changed", key, "changed while under a locking seal", f"restore it (git checkout -- {key}); to change it for real, a person seals it again without lock"))
+            continue
         if human and (gap := quorum_gap(key, valid)) and any(rx.fullmatch(local) for rx in req) and status not in exempt:
             findings.append(flag("short_of_quorum", key, f"{gap} human reviews of this version", f"another reviewer: {SIGN} {key} --attest"))
         if human:
@@ -3698,7 +3728,9 @@ def signatures(since: str = "") -> dict:
             if text is None:
                 findings.append(flag("orphan_signature", key, f"{LEDGER} has a review of a file that is gone", f"delete its line in {LEDGER}, or keep it with the file by using move", "warning"))
             elif not reviews({}, key, text, ledger)[1]:
-                findings.append(flag("stale_signature", key, "edited since it was reviewed", f"review it again: {SIGN} {key} --attest"))
+                lk = any(e.get("lock") for e in ledger[key])
+                findings.append(flag("locked_file_changed", key, "changed while under a locking seal", f"restore it (git checkout -- {key}); a person lifts the lock by sealing it again without lock") if lk
+                                else flag("stale_signature", key, "edited since it was reviewed", f"review it again: {SIGN} {key} --attest"))
     most = sorted(((c, k) for k, c in seal_counts(ledger).items() if c), key=lambda t: (-t[0], t[1]))[:10]  # the files the most people have sealed (seal.count)
     return {"tool": "seal", "ok": not any(f["severity"] == "error" for f in findings), "files_checked": n,
             "total": len(findings), "findings": findings, **({"most_sealed": [{"file": k, "seals": c} for c, k in most]} if most else {})}
@@ -3751,7 +3783,7 @@ class Review(BaseModel):
 
 
 async def seal(file: str = "", by: str = "", promote: bool = False, decision: str = "", check: bool = False,
-               since: str = "", comment: str = "", ctx: Context = None, bundle: str = "") -> dict:  # type: ignore[assignment]
+               since: str = "", comment: str = "", lock: bool = False, status: str = "", ctx: Context = None, bundle: str = "") -> dict:  # type: ignore[assignment]
     """Seal a file: record a review of exactly this version of it. Or (check=true) check that every file the `seal`
     policy in bower.yaml covers has one. The one function for every format;
     `verify` (okf), and `ratify` or `accepted` (ADRs), are its names on the command line.
@@ -3768,13 +3800,16 @@ async def seal(file: str = "", by: str = "", promote: bool = False, decision: st
     (short_of_quorum) until N different people have; a machine check is never a signer. format seal-only reviews any text file, indexes nothing and offers only this tool. check=true changes nothing and exits 1 on findings: unsigned (required,
     no human review), short_of_quorum (fewer different people than seal.quorum), stale_signature (edited since), claims_accepted (says accepted, no review) and orphan_signature
     (a warning); since=<git ref> limits it to files changed since its merge base with HEAD. Run it in a pre-commit
-    hook and in CI; `seal.exempt` and `seal.exempt_status` in bower.yaml say what it leaves out."""
+    hook and in CI; `seal.exempt` and `seal.exempt_status` in bower.yaml say what it leaves out. lock=true (a person's seal; needs the add-on, not the setting) locks the file: while this version
+    holds, every write refuses it, so an accepted ADR is amended or superseded, not edited. Only a person's new seal without lock lifts it; status=draft|stable|deprecated sets an okf concept's or a note's status with a person's seal (promote=true is status=stable on a draft); hooks/lock_guard.py stops an agent's Edit and Write too."""
     if check:
         return signatures(since)
     comment = " ".join(comment.split())
     if len(comment) > 280:
         raise ValueError("comment is over 280 characters | fix: one line is kept with the seal; shorten it")
     okf, p, r, t, d, label = review_target(file, bundle, decision)
+    if lock and (okf or not seal_mod()):
+        raise ValueError("lock needs the seal-extensions add-on and a non-okf file | fix: install the add-on, or drop lock")
     if not okf and fmt_of(p) != "okf" and d.get("type") == "adr" and not decision and (not by or by.startswith("human:") or ATTEST):
         raise ValueError("a decision record is sealed with its outcome | fix: decision=accepted or decision=rejected; it becomes the file's status")
     if by := attested(by):
@@ -3784,7 +3819,7 @@ async def seal(file: str = "", by: str = "", promote: bool = False, decision: st
         raise ValueError("who checked it? | fix: run with --attest (you), or pass by=process:<id> or <tool>/<version>")
     else:
         body = split(t)[1] if okf else t
-        msg = f"Confirm seal: {label[0]}\n\n" + review_message(label, okf, t, d, decision, promote)
+        msg = f"Confirm seal: {label[0]}\n\n" + review_message(label, okf, t, d, decision, promote) + ("\n\nLOCK: while this version holds, nothing may edit the file (amend or supersede it instead)." if lock else "")
         try:
             res = await ctx.elicit(message=msg, schema=Review)
         except Exception as e:
@@ -3803,14 +3838,20 @@ async def seal(file: str = "", by: str = "", promote: bool = False, decision: st
             raise ValueError(f"{file} changed while the prompt was open; nothing written | fix: review it again")
         t, d = (loaded(p, r) if okf else (now_text, d))
         by = f"human:{rid}"
+    if lock and not by.startswith("human:"):
+        raise ValueError("only a person's seal locks a file | fix: drop lock, or let the human seal it")
+    if promote and not status and d.get("status") == "draft":
+        status = "stable"  # promote is status=stable, for a draft only
+    if status and (fmt_of(p) not in ("okf", "markdown") or d.get("type") == "adr" or not by.startswith("human:") or status not in STATUSES):
+        raise ValueError("status is a person's seal of a concept or note (not a decision record: that is `decision`), and is draft, stable or deprecated | fix: drop it, or pass one of those")
     if not okf:
-        if promote and fmt_of(p) == "okf" and d.get("status") == "draft":
-            write(p, t := put(t, "status", "stable"))  # a human's review promotes it (§5.4), then seals the text as written
+        if status and status != d.get("status"):
+            write(p, t := put(t, "status", status), True)  # a human's review sets it (§5.4), then seals the text as written
         if decision and d.get("type") == "adr" and by.startswith("human:") and (new := adr_status(t, decision, by.removeprefix("human:"), now()[:10])) != t:
-            write(p, new)  # the person's ruling is written into the record, then sealed as written
+            write(p, new, True)  # the person's ruling is written into the record, then sealed as written
             t = new
-        ent = {"file": os.path.relpath(p, ROOT), "sha256": content_hash(t, False), "by": by, "at": now(),
-             "bowerbird": VERSION, **({"decision": decision} if decision else {}), **({"comment": comment} if comment else {})}
+        ent: dict[str, typing.Any] = {"file": os.path.relpath(p, ROOT), "sha256": content_hash(t, False), "by": by, "at": now(),
+             "bowerbird": VERSION, **({"decision": decision} if decision else {}), **({"comment": comment} if comment else {}), **({"lock": True} if lock else {})}
         written = ledger_put(ent["file"], ent)
         gap = quorum_gap(ent["file"], [x for x in ledger_by_file().get(ent["file"], []) if x.get("sha256") == ent["sha256"]])
         return {"edited": {".": written}, "file": ent["file"], "sha256": ent["sha256"], "bowerbird": VERSION,
@@ -3818,8 +3859,8 @@ async def seal(file: str = "", by: str = "", promote: bool = False, decision: st
     old = d.get("verified")
     if old is not None and not isinstance(old, (dict, list)):
         raise ValueError(f"{rel(p, r)}: `verified` is malformed | fix: correct it by hand (§5.2)")
-    if promote and d.get("status") == "draft":
-        t = put(t, "status", "stable")
+    if status:
+        t = put(t, "status", status)
     es = ([] if old is None else entries(old)) + [{"by": by, "at": now(), "sha256": content_hash(t, True), **({"comment": comment} if comment else {})}]
     t = put(t, "verified", es)
     gap = quorum_gap(rel(p, r) if r == ROOT else os.path.relpath(p, ROOT), [x for x in es if not x.get("sha256") or x["sha256"] == content_hash(t, True)])
@@ -5301,7 +5342,7 @@ def help_text(full: bool) -> str:
 SHORTS = {  # pinned short flags for the daily commands: these never change, so a person's habits and scripts hold. -h, -F and -O are reserved
     "create": {"path": "p", "apply": "A", "mcp": "m", "env": "e", "bundle": "B", "about": "a", "holds": "t", "user": "u"},
     "new": {"file": "f", "template": "t", "title": "T", "bundle": "B"},
-    "seal": {"file": "f", "by": "b", "promote": "p", "decision": "d", "check": "c", "since": "s", "bundle": "B"},
+    "seal": {"file": "f", "by": "b", "promote": "p", "decision": "d", "check": "c", "since": "s", "lock": "L", "bundle": "B"},
     "lint": {"scope": "s", "limit": "l", "baseline": "b", "since": "S", "all": "a", "file": "f", "ignore": "i", "bundle": "B"},
     "status": {"due_days": "d", "bundle": "B"},
     "search": {"query": "q", "type": "t", "tag": "g", "dir": "d", "limit": "l", "bundle": "B"},

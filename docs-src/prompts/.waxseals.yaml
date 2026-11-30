@@ -1,3 +1,5 @@
 # .waxseals.yaml: the review of each file (`seal`): the latest, or with seal.extensions every person's seal of its current version;
 # an edit breaks them, git has the earlier ones. Commit it.
+- {file: 00-context.md, sha256: c2b460b98258b20538fe93d857c3fce5c046c8a9c412ebcf6ba6f1dda4fa0e6c, by: 'human:dfoulks', at: '2026-11-30T15:19:08Z', bowerbird: 2.3.1, decision: accepted, lock: true}
+- {file: 01-ui-security.md, sha256: 3dfb1b12947cf1c4c2e5975a2503f054d961cbfe4bd26c39965d78222857e784, by: 'human:dfoulks', at: '2026-11-30T15:19:38Z', bowerbird: 2.3.1, decision: accepted, lock: true}
 - {file: 2026-11-23-adr-fact-kinds.md, sha256: f6bb98700418f32974cc33bce714afc8cd77d454d48b03cd445ba9c16a38aceb, by: 'human:dfoulks', at: '2026-11-23T17:37:40Z', bowerbird: 2.2.0, decision: accepted}

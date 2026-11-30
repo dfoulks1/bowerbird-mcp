@@ -429,7 +429,7 @@ def render(markdown: str, folder: Path, name: str) -> tuple:
         st = status_of(folder, name, b)
         label = state_label(st)
         entries.append({"n": n, "id": b.id, "kind": b.kind, "source": b.source, "claim": b.claim, "line": b.line, "meta": b.meta, "due": due(b.meta, st), **st, "label": label})
-        badge = f'<a class="fact-badge" data-state="{st["status"]}" href="#fact-{n}">{html.escape(label)}</a>'
+        badge = f'<a class="fact-badge" data-state="{st["status"]}" href="#fact-{n}" id="fact-ref-{n}">{html.escape(label)}</a>'
         if b.line == b.end_line:  # an inline fact: the claim, then its state (an address links the claim; a server and key read before it)
             out += [markdown[pos:b.start], (f"[{b.claim}]({b.source}) {badge}" if b.kind == "url" else f"{b.source} {b.claim} {badge}")]
         else:
@@ -463,8 +463,8 @@ def bibliography(entries: list) -> str:
     for e in entries:
         src = f'<a href="{html.escape(e["source"])}">{html.escape(e["source"])}</a>' if e["kind"] == "url" else f"<code>{html.escape(e['source'])}</code>"
         claim = html.escape(" ".join(e["claim"].split())[:220])
-        items.append(f'<li id="fact-{e["n"]}"><span class="fact-kind">{html.escape(e["kind"])}</span>{" #" + e["id"] if str(e["id"]).isdigit() else ""} {src}<br>'
-                     f'<span class="fact-badge" data-state="{e["status"]}">{html.escape(e["label"])}</span> <small>line {e["line"]}{" · due for a check" if e.get("due") else ""}</small><br>'
+        items.append(f'<li id="fact-{e["n"]}" class="fact-card" data-n="{e["n"]}" tabindex="0"><span class="fact-kind">{html.escape(e["kind"])}</span>{" #" + e["id"] if str(e["id"]).isdigit() else ""} {src}<br>'
+                     f'<span class="fact-badge" data-state="{e["status"]}">{html.escape(e["label"])}</span> <small>line {e["line"]}{" · due for a check" if e.get("due") else ""} · <a class="fact-back" href="#fact-ref-{e["n"]}">↩ jump to it in the text</a></small><br>'
                      f'{meta_html(e.get("meta") or {})}<q>{claim}</q></li>')
     return f'<section class="fact-bib" id="facts"><h2>Facts</h2><ol>{"".join(items)}</ol></section>'
 

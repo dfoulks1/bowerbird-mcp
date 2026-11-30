@@ -24,3 +24,6 @@ dist/
 .bower/
 .kbmcp/  # the cache folder before 2.2.0
 .env
+
+# tools/qa.py: one virtualenv per Python
+.venv-qa/

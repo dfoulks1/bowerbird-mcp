@@ -1,7 +1,7 @@
 """bowerbird-mcp[fact-pack]: more kinds of fact, beyond the url, mcp, file and internal that bowerbird-mcp has.
 
     [fact.key](pyproject.toml project.version) is 2.3.0 [fact.end]     a value at a path in a JSON, YAML or TOML file
-    [fact.git](tag v2.3.0) the release is tagged [fact.end]            a tag, or a file at a revision, in the document's repository
+    [fact.git](tag v2.3.0) the release is tagged [fact.end]            a tag, or a file at a revision, in the document's repository or one declared as `facts: repos:`
     [fact.until](2026-12-31) the freeze is on [fact.end]               a claim with an end date
     [fact.manual](ops standup) the rota moved to Tuesdays [fact.end]   what only a person can say: asked at a terminal
     [fact.script](uvver) uv 0.5 [fact.end]                             a command's output; the command is declared in the root bower.yaml
@@ -69,19 +69,39 @@ def register(bb):
             return "drifted", f"{path.name} has nothing at {key!r}", old
         return compare(old, value if isinstance(value, str) else json.dumps(value, sort_keys=True, ensure_ascii=False))
 
-    # ---- git: a tag, or a file at a revision
-    def valid_git(s):
+    # ---- git: a tag, or a file at a revision, here or in a repository declared under facts.repos
+    def git_parts(s):
         t = s.split()
+        alias = t.pop(0) if t and t[0] not in ("tag", "file") else None
+        return alias, t
+
+    def valid_git(s):
+        alias, t = git_parts(s)
+        if alias is not None and not re.fullmatch(r"[A-Za-z0-9_-]+", alias):
+            return "a repository alias is letters, digits, _ and -"
         if not t or t[0] not in ("tag", "file") or len(t) != (2 if t[0] == "tag" else 3):
-            return "needs `tag NAME` or `file REVISION PATH`"
+            return "needs `[ALIAS] tag NAME` or `[ALIAS] file REVISION PATH`"
         return "a name cannot start with -" if any(x.startswith("-") for x in t[1:]) else None
 
     def git_ref(p, b) -> list:
-        t = b.source.split()
+        t = git_parts(b.source)[1]
         return [f"refs/tags/{t[1]}^{{commit}}"] if t[0] == "tag" else [f"{t[1]}:{t[2]}"]
 
+    def git_repo(p, b):
+        """The repository a git fact reads: the page's own, or the checkout the root bower.yaml names (None: not declared)."""
+        alias = git_parts(b.source)[0]
+        if alias is None:
+            return p.parent
+        path = (cfg("repos") or {}).get(alias)
+        return None if path is None else where(str(path), bb.ROOT / "bower.yaml")
+
     def check_git(p, b, old, declared):
-        r = subprocess.run(["git", "-C", str(p.parent), "rev-parse", "--verify", "-q", *git_ref(p, b)], capture_output=True, text=True, check=False)
+        repo = git_repo(p, b)
+        if repo is None:
+            return "skipped", f"{git_parts(b.source)[0]!r} is not declared under facts.repos in bower.yaml", old
+        if not repo.is_dir():
+            return "skipped", f"{repo} is not a folder here (no checkout)", old
+        r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "-q", *git_ref(p, b)], capture_output=True, text=True, check=False)
         if r.returncode == 1 and not r.stderr.strip():
             return "drifted", f"{b.source} is not in the repository", old
         if r.returncode:
@@ -142,7 +162,7 @@ def register(bb):
 
     for name, sample, valid, plan, check, local, person in (
         ("key", "pyproject.toml project.version", valid_key, lambda b, d, p=None: f"read {b.source.split()[0]} at {b.source.split()[1]}", check_key, True, False),
-        ("git", "tag v2.3.0", valid_git, lambda b, d, p=None: f"git rev-parse {' '.join(git_ref(p, b))}", check_git, True, False),
+        ("git", "tag v2.3.0", valid_git, lambda b, d, p=None: f"git -C {git_repo(p, b) or git_parts(b.source)[0] + ' (undeclared)'} rev-parse {' '.join(git_ref(p, b))}", check_git, True, False),
         ("until", "2026-12-31", valid_until, lambda b, d, p=None: f"compare today with {b.source}", check_until, True, False),
         ("manual", "ops standup", lambda s: None if s.strip() else "needs who or where it came from", lambda b, d, p=None: "ask you: still true?", check_manual, False, True),
         ("script", "uvver", valid_script, plan_script, check_script, False, False),

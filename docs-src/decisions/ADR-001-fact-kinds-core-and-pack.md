@@ -1,8 +1,8 @@
 ---
 status: accepted
-status-note: accepted by dfoulks on 2026-11-24, in the seal dialog
+status-note: accepted by dfoulks on 2026-11-30, in the seal dialog
 ratified-by: dfoulks
-ratified-on: "2026-11-24"
+ratified-on: "2026-11-30"
 owner: dfoulks
 kind: architecture
 built: landed
@@ -119,6 +119,8 @@ Drivers:
 - 2026-11-23: accepted by dfoulks, in the seal dialog. Earlier values, word for word: `status: accepted`, `status-note: "ratified by dfoulks 2026-11-23, as accepted in the seal dialog (decision: accepted in .waxseals.yaml)"`.
 - 2026-11-23: amended, at the owner's request (see the last section): packaging changed to one wheel; the ruled text is unchanged. No header value changed.
 - 2026-11-24: accepted by dfoulks, in the seal dialog. Earlier values, word for word: `status: accepted`, `status-note: "accepted by dfoulks on 2026-11-23, in the seal dialog"`.
+- 2026-11-30: accepted by dfoulks, in the seal dialog. Earlier values, word for word: `status: accepted`, `status-note: "accepted by dfoulks on 2026-11-24, in the seal dialog"`.
+- 2026-11-30: accepted by dfoulks, in the seal dialog. Earlier values, word for word: `status: accepted`, `status-note: "accepted by dfoulks on 2026-11-30, in the seal dialog"`.
 
 ## Amendment — 2026-11-23, dfoulks
 

@@ -81,16 +81,39 @@ seal: {extensions: true, quorum: 2}
 - **The add-on** is called `seal-extensions`. It ships in the one `bowerbird-mcp` package (`bowerbird_seal_extensions.py`), and `uv tool install 'bowerbird-mcp[seal-extensions]'` adds nothing more. The
   setting is what turns the behaviour on. With the setting off, seals work as before, one latest review per file, comments included. If the add-on cannot load (a damaged install), a collection that sets `extensions: true` is told so
   rather than quietly losing seals (a write that would keep only the last seal is refused).
+- **`lock`** is a seal that freezes the file: see [Locking a file](#locking-a-file-an-accepted-adr-say).
 - Turn it off again and the ledger still reads: the latest seal of each line counts.
 - The optional parts of sealing live here, so they stay out of core: several signers and a quorum today, and the rest of the optional features (seal count, tally, break on purpose) as they are built.
 
+## Locking a file (an accepted ADR, say)
+
+A seal says a person looked. A **locking seal** says nobody changes this version: not a person by accident, not an agent tempted to tidy an accepted decision. An accepted ADR is amended or superseded, never edited.
+
+```text
+bowerbird-mcp ratify docs/adr/0001-queue.md --attest decision=accepted --lock
+```
+
+It needs a person's seal (a machine's cannot lock; the add-on ships in the wheel, and the `extensions` setting is not needed; the prompt says it will lock). The ledger line carries `lock: true`. While the file still matches the sealed bytes:
+
+- **Bowerbird refuses every write to it** (`new`, `fact`, `move` and the rest).
+- **`seal check` fails with `locked_file_changed`** if it was changed anyway, by an editor, `sed` or git. Run it in pre-commit and CI: that is the check that holds, whoever or whatever made the change.
+- **Claude Code** can be stopped before it writes: `hooks/lock_guard.py` blocks `Edit` and `Write` on a locked file. In `.claude/settings.json`:
+  ```json
+  {"hooks": {"PreToolUse": [{"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": "python3 hooks/lock_guard.py"}]}]}}
+  ```
+- **Lifting it is a person's act:** seal the file again without `--lock`. Otherwise restore it (`git checkout -- <file>`) and amend or supersede.
+
+Limits. The hook cannot see a shell command that edits the file; `seal check` catches that at commit. The lock lives in the ledger, so a change that edits both the file and its ledger line passes `seal check` and shows only in the diff: review changes to `.waxseals.yaml`. A lock holds one version; the file is also sealed like any other.
+
 ## Decisions
 
-A person sealing an ADR or MADR must say what they decided: `decision=accepted` or `decision=rejected` (the `serve` dialog requires the choice). It goes into the ledger with the review and is written into the file as its `status` before the seal, so the file, the ledger and any index agree. A record with the ADR+ header (`kind` or `built`) also gets `status-note`, `ratified-by`, `ratified-on` and a History line holding the old values. A machine's seal (`by=`) does not rule:
+A person sealing an ADR or MADR must say what they decided (sealing one that already carries that ruling writes nothing into it: no new date, no extra History line): `decision=accepted` or `decision=rejected` (the `serve` dialog requires the choice). It goes into the ledger with the review and is written into the file as its `status` before the seal, so the file, the ledger and any index agree. A record with the ADR+ header (`kind` or `built`) also gets `status-note`, `ratified-by`, `ratified-on` and a History line holding the old values. A machine's seal (`by=`) does not rule:
 
 ```sh
 bowerbird-mcp ratify docs/adr/0001-use-a-managed-queue.md decision=accepted --attest
 ```
+
+An OKF concept has a status instead of a decision: `status=draft|stable|deprecated` sets it with a person's seal on an OKF concept or a markdown note (`promote` is its draft-to-stable case; the `serve` dialog offers it).
 
 A record that writes "Accepted" has only said so about itself. In `bowerbird-mcp status` and `bowerbird-mcp list` a decision record is
 **accepted** only once a person has sealed it, and **proposed** until then. Superseded, rejected and deprecated are final. See
@@ -106,6 +129,7 @@ In OKF, `promote=true` also moves a concept from `draft` to `stable`, and only a
 |---|---|
 | `unsigned` | a file the policy requires has no review by a human |
 | `stale_signature` | it was reviewed, then edited, or a [fact](formats/okf.md#facts-what-a-claim-rests-on-and-drift) it rests on drifted after the review |
+| `locked_file_changed` | it was changed while under a [locking seal](#locking-a-file-an-accepted-adr-say); restore it, or a person seals it again without lock |
 | `short_of_quorum` | fewer different people have sealed this version than `seal.quorum` asks (needs the [add-on](#several-signers-and-a-quorum-the-seal-extensions-add-on)) |
 | `claims_accepted` | its own status says accepted, but no human reviewed it |
 | `orphan_signature` | a ledger entry for a file that is gone (a warning) |
@@ -218,8 +242,8 @@ line only.
 
 A badge naming the reviewer cannot be written into the sealed file. The build can fill it in from the ledger instead; see
 [the website use case](formats/markdown.md#use-case-content-for-a-generated-website) and [Status badges](badges.md). The MkDocs hook,
-`hooks/seal_banner.py`, reads only the ledgers (the `.waxseals.yaml` files, the file's own folder first): a person's seal, an edit since, or a generator's `derived` line. It does not read
-`bower.yaml` or apply any glob.
+`hooks/seal_banner.py`, reads the ledgers (the `.waxseals.yaml` files, the file's own folder first): a person's seal, an edit since, or a generator's `derived` line. For a page nobody sealed it also reads `seal.exempt`
+in the nearest `bower.yaml`, and badges a file that list leaves out "Intentionally unreviewed" (violet; a seal still wins). It applies no other part of the policy.
 
 ## Limits
 

@@ -304,7 +304,7 @@
           </nav>
         
         <article><h1 id="command-line">Command line<a class="headerlink" href="#command-line" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-24T00:25:39Z</p>
+<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-30T14:30:35Z</p>
 
 <p>Every tool is also a command: <code>bowerbird-mcp &lt;tool&gt; ...</code> (or <code>uvx bowerbird-mcp</code>, or <code>uv run bowerbird_mcp.py</code> from a
 checkout). The command line has all the tools; an MCP server offers only the ones its <a href="../guide/#roles-a-smaller-tool-list-per-agent">roles</a>
@@ -594,6 +594,7 @@ bowerbird okf import docs/ --apply</code></pre>
 needs a terminal (stdin a TTY), and no MCP call can pass it. It applies to <code>seal</code>, <code>new</code> and <code>provenance</code>.</p>
 <pre class="highlight"><code class="language-sh">bowerbird-mcp seal deploy.md --attest
 bowerbird-mcp ratify docs/adr/0001-queue.md --attest decision=accepted   # ratify and verify are names for seal
+bowerbird-mcp ratify docs/adr/0001-queue.md --attest decision=accepted --lock   # also lock it: nothing may change it (-L)
 bowerbird-mcp seal check=true since=origin/main                          # what lacks a review (exits 1 if any)</code></pre>
 <h2 id="settings">Settings<a class="headerlink" href="#settings" title="Link to this section">#</a></h2>
 <p><code>bower.yaml</code> at the collection root sets the defaults, <code>.env</code> and <code>BOWERBIRD_*</code> variables override it, and the flags

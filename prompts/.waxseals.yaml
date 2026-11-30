@@ -1,0 +1,4 @@
+# .waxseals.yaml: the review of each file (`seal`): the latest, or with seal.extensions every person's seal of its current version;
+# an edit breaks them, git has the earlier ones. Commit it.
+- {file: obsidian-plugin.md, sha256: 2e31cd3405b97904441b0dac7ff807b0ac93347a1bc40778b0b6ff4aad0028fb, seals: [{by: 'human:dfoulks', at: '2026-11-30T15:13:56Z', bowerbird: 2.3.1, lock: true}]}
+- {file: obsidian-vault.md, sha256: 44573a59258405fe2243b6fbefe964d3269d0d1dbadb47a3166d4ee5cdccb7b5, seals: [{by: 'human:dfoulks', at: '2026-11-30T15:14:02Z', bowerbird: 2.3.1, lock: true}]}

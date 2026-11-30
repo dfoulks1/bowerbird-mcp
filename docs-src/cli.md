@@ -225,6 +225,7 @@ needs a terminal (stdin a TTY), and no MCP call can pass it. It applies to `seal
 ```sh
 bowerbird-mcp seal deploy.md --attest
 bowerbird-mcp ratify docs/adr/0001-queue.md --attest decision=accepted   # ratify and verify are names for seal
+bowerbird-mcp ratify docs/adr/0001-queue.md --attest decision=accepted --lock   # also lock it: nothing may change it (-L)
 bowerbird-mcp seal check=true since=origin/main                          # what lacks a review (exits 1 if any)
 ```
 

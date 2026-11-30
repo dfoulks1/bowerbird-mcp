@@ -137,7 +137,7 @@ the source, a build step that reads `.waxseals.yaml`), but this site does not sh
 ### Order matters
 
 The badge comes from the ledger, so every new seal changes the built site. Seal first, then build, then commit the build.
-This repository's `tools/QA.sh` checks that the committed site matches a fresh build, so a build made before sealing fails it.
+This repository's `tools/qa.py` checks that the committed site matches a fresh build, so a build made before sealing fails it.
 
 ### What it does not do
 

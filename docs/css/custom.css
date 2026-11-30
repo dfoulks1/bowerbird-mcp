@@ -53,9 +53,13 @@ body { font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiase
               border: 1px solid var(--bs-border-color); border-radius: 999px; background: var(--bs-tertiary-bg);
               color: var(--bs-secondary-color); font-size: .8rem; font-weight: 500; line-height: 1.5; }
 .seal-badge::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--seal, var(--bs-secondary-color)); }
+.seal-badge svg { vertical-align: -2px; }
+.seal-badge[data-state="locked"] { --seal: var(--bs-success); border-color: var(--bs-success); color: var(--bs-success); font-weight: 600; }
+.seal-badge[data-state="locked"] svg { color: #e0a800; fill: #e0a800; }
 .seal-badge[data-state="reviewed"] { --seal: var(--bs-success); }
 .seal-badge[data-state="edited"] { --seal: var(--bs-warning); }
 .seal-badge[data-state="derived"] { --seal: #2f6fe4; }
+.seal-badge[data-state="exempt"] { --seal: #8b3dff; border-color: #8b3dff; color: #8b3dff; font-weight: 600; background: color-mix(in srgb, #8b3dff 12%, transparent); }
 .fact-badge { display: inline-flex; align-items: center; gap: .4rem; margin-right: .4rem; padding: .05rem .6rem; border: 1px solid var(--bs-border-color);
               border-radius: 999px; background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); font-size: .75rem; font-weight: 500; }
 .fact-badge::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--fact, var(--bs-secondary-color)); }

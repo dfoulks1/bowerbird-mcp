@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 01 — Seal-only viewer and hidden-file fix (2.1.3)
 
 2026-11-18 · type PR · lead Sonnet 5.5, medium effort. Source: `TODO.md`, section 2.1.3.

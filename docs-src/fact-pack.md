@@ -24,7 +24,7 @@ Each is a block like any other, `[fact.KIND]{metadata}(source) the claim [fact.e
 | Kind | Source | Holds while | First check |
 |---|---|---|---|
 | `key` | `pyproject.toml project.version` | the value at that path in the file is what it was | records the value |
-| `git` | `tag v2.3.0` or `file main docs/x.md` | the tag, or the file at that revision, is what it was | records the commit, or the file's blob |
+| `git` | `tag v2.3.0` or `file main docs/x.md` (an alias first for another repo: `infra tag v1.2`) | the tag, or the file at that revision, is what it was | records the commit, or the file's blob |
 | `until` | `2026-12-31` | today is on or before the date | nothing to record |
 | `manual` | `ops standup` (who or where it came from) | a person says it still holds | asks the person |
 | `script` | `uvver` or `latest v2` (a name, then optionally one key) | the command's output is what it was | records the output |
@@ -34,7 +34,8 @@ Each is a block like any other, `[fact.KIND]{metadata}(source) the claim [fact.e
 drift.
 
 **`git`.** `tag NAME` is the commit the tag points at; `file REVISION PATH` is the file's blob at that revision (`main`, a tag, a commit), with the path from the repository's root. The repository is the one around the
-document. A tag that moved or was deleted, or a file that changed, is a drift. A name or revision cannot start with `-`. The command that runs is always `git rev-parse`.
+document, or one the root `bower.yaml` names: with `facts: {repos: {infra: ~/src/infra}}`, `[fact.git](infra tag v1.2)` and `[fact.git](infra file main docs/x.md)` read that checkout (an absolute path, `~/`,
+or relative to the root). A local checkout only: nothing is fetched. A page never names a path, only the alias; an alias not declared, or a checkout not on this machine, is skipped, not a drift. A tag that moved or was deleted, or a file that changed, is a drift. A name or revision cannot start with `-`. The command that runs is always `git rev-parse`.
 
 **`until`.** A claim with an end date: a freeze, a deadline, a promise. Nothing is read. Once the date passes it drifts, and editing the date makes a new fact.
 

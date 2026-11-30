@@ -21,12 +21,15 @@ and the build swaps it for a badge, from the ledger, comparing the page's curren
 |---|---|
 | reviewed, with the date | a person sealed this exact version |
 | edited since its last review | it was sealed, then changed |
+| locked (bold, with a gold lock), with the date | the seal is a [locking seal](sealing.md#locking-a-file-an-accepted-adr-say) and still holds |
+| locked, but changed since its last review | a locked file was edited (`seal check` fails it as `locked_file_changed`) |
+| intentionally unreviewed (violet) | no person sealed it and `seal.exempt` leaves it out: a person chose that |
 | not yet reviewed | no person has sealed it |
 | derived from the code | a generator recorded these exact bytes in the ledger (`derived: <generator>`) |
 
-The badge is a `<p class="seal-badge" data-state="reviewed|edited|unreviewed|derived">`. Colour comes from the CSS in
+The badge is a `<p class="seal-badge" data-state="reviewed|locked|edited|unreviewed|exempt|derived">`. Colour comes from the CSS in
 `docs-src/css/custom.css` (`.seal-badge[data-state="reviewed"] { --seal: var(--bs-success); }` and so on), and the wording from the
-hook, so both are yours to change. The hook is listed under `hooks:` in `mkdocs.yml`. It reads only `.waxseals.yaml`, so commit that file; a
+hook, so both are yours to change. The hook is listed under `hooks:` in `mkdocs.yml`. It reads `.waxseals.yaml`, so commit that file (and, for the intentionally unreviewed badge, the `seal.exempt` globs in `bower.yaml`); a
 page the generator has not recorded, or that was edited since, is not badged as derived.
 
 **Fact blocks** are drawn by the same hook as a quotation with a `fact-badge` (`data-state="unchecked|checked|drifted"`) that says
