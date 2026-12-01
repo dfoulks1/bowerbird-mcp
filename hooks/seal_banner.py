@@ -105,7 +105,7 @@ def facts(markdown: str, src: Path) -> str:
     """Show each fact block (`[fact.url](<address>) the claim [fact.end]`, `[fact.mcp](<server> <key>) the claim [fact.end]`) as a quotation with its source and
     the state of its last check, from the .facts.yaml beside the page: not yet checked, checked on a date, or drifted. The tags are
     not shown. Each badge links to the page's bibliography of facts, added at the bottom of the page. A page with no blocks, or no bowerbird_facts.py beside the repo's root, is left alone."""
-    if "[fact." not in markdown:
+    if "[fact." not in markdown and "(#fact." not in markdown:
         return markdown
     sys.path.insert(0, str(Path.cwd()))
     try:

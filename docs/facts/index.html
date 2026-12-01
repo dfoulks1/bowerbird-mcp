@@ -229,7 +229,12 @@
             <ul class="nav flex-column docs-toc-list">
   
     <li class="nav-item">
-      <a class="nav-link py-1 px-0" href="#the-block">The block</a>
+      <a class="nav-link py-1 px-0" href="#the-cited-form">The cited form</a>
+      
+    </li>
+  
+    <li class="nav-item">
+      <a class="nav-link py-1 px-0" href="#the-older-block">The older block</a>
       <ul class="nav flex-column docs-toc-list">
   
     <li class="nav-item">
@@ -311,14 +316,37 @@
           </nav>
         
         <article><h1 id="facts">Facts<a class="headerlink" href="#facts" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-30T13:39:24Z</p>
+<p class="seal-badge" data-state="edited">AI Generated, edited since its last human review</p>
 
 <p>A <strong>fact</strong> is a claim together with where it came from, written so that it can be checked again. It is one span of text, in any Markdown document of any
 <a href="../formats/">format</a>, and nothing else is needed: a person and an agent write the same thing.</p>
 <pre class="highlight"><code class="language-text">[fact.file]{id: 3, by: ann}(../deploy.sh#L10-14) rollback runs the previous tag [fact.end]</code></pre>
 <p>That says (on a page one folder below <code>deploy.sh</code>): this claim rests on lines 10 to 14 of <code>deploy.sh</code>, and it is fact number 3 of this page. Later, <code>factcheck</code> reads those lines and says whether they still hold the words.
 When they do not, the fact has <strong>drifted</strong>, and every <a href="../sealing/">review</a> of the page made before it stops holding.</p>
-<h2 id="the-block">The block<a class="headerlink" href="#the-block" title="Link to this section">#</a></h2>
+<h2 id="the-cited-form">The cited form<a class="headerlink" href="#the-cited-form" title="Link to this section">#</a></h2>
+<p>From 2.3.4 a fact has two parts that share a number: the <strong>claim</strong>, in the prose, and its <strong>citation</strong>, a record in a <code>yaml fact</code> fence. The page keeps only the words and a number, so editing the
+prose cannot rewrite where a claim came from.</p>
+<pre class="highlight"><code class="language-text">Rollback is safe: [rollback runs the previous tag](#fact.3).
+
+## Works cited
+
+~~~yaml fact
+- id: 3
+  kind: file
+  source: ../deploy.sh#L10-14
+  by: ann
+  confidence: high
+~~~</code></pre>
+<ul>
+<li><strong>The claim</strong> is the words between <code>[</code> and <code>](#fact.3)</code>. A check compares them with the source. Edit them and the fact is <strong>unchecked</strong> until it is checked again.</li>
+<li><strong>The citation</strong> is one record in a list. <code>id</code>, <code>kind</code> and <code>source</code> are required; every other key is metadata (<code>by</code>, <code>at</code>, <code>as_of</code>, <code>confidence</code>, <code>note</code>, <code>tags</code>, <code>stale_after</code>, <code>last_checked</code>). A source is written as it is, so a <code>)</code> needs no escape.</li>
+<li><strong>The fence</strong> is <code>yaml fact</code> (or <code>yml fact</code>). GitHub colours it as YAML. A page may hold several, usually one under Works cited. A fence shown as an example inside a longer fence is not a citation.</li>
+<li><strong>Lint</strong> names a claim with no record, a record with no claim, an unclosed <code>[</code>, a stray <code>](#fact.3)</code> and a number used twice.</li>
+<li><strong>Shown</strong> (in <code>serve</code> and the built docs): the claim with its badge, and the records as the Facts list below the page.</li>
+<li><code>fact</code> writes both parts. <code>fix</code> moves every old block to this form; what was checked follows the fact, and the page's review goes stale (the words changed shape).</li>
+</ul>
+<p>The form below is the one before 2.3.4. It still reads.</p>
+<h2 id="the-older-block">The older block<a class="headerlink" href="#the-older-block" title="Link to this section">#</a></h2>
 <pre class="highlight"><code class="language-text">[fact.KIND]{metadata}(source) the claim [fact.end]</code></pre>
 <table>
 <thead>
@@ -499,7 +527,7 @@ here (<code>file</code>, <code>internal</code>, <code>key</code>, <code>git</cod
 writes it anyway). What <code>fact</code> checked is recorded, and its day is written as <code>last_checked</code>. For <code>mcp</code>, <code>result</code> is what the call returned, and its watched value becomes the baseline. At a terminal, <code>result=-</code> reads standard input and <code>result=@file</code> a file, and
 <code>harvest=true</code> with <code>kind=url</code> fetches the page, shows its paragraphs and asks which to quote. An agent cannot harvest or read <code>-</code> and <code>@file</code>.</p>
 <h2 id="checking">Checking<a class="headerlink" href="#checking" title="Link to this section">#</a></h2>
-<p><code>factcheck</code> with no arguments lists every block and its state, and the facts that are due. It runs nothing.</p>
+<p><code>factcheck</code> with no arguments lists every block and its state, and the facts that are due. It runs nothing. In <a href="../serve/"><code>serve</code></a> each fact's card has a Check button, and a page's gear menu has "Check facts".</p>
 <table>
 <thead>
 <tr>

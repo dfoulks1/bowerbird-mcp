@@ -12,7 +12,35 @@ A **fact** is a claim together with where it came from, written so that it can b
 That says (on a page one folder below `deploy.sh`): this claim rests on lines 10 to 14 of `deploy.sh`, and it is fact number 3 of this page. Later, `factcheck` reads those lines and says whether they still hold the words.
 When they do not, the fact has **drifted**, and every [review](sealing.md) of the page made before it stops holding.
 
-## The block
+## The cited form
+
+From 2.3.4 a fact has two parts that share a number: the **claim**, in the prose, and its **citation**, a record in a `yaml fact` fence. The page keeps only the words and a number, so editing the
+prose cannot rewrite where a claim came from.
+
+````text
+Rollback is safe: [rollback runs the previous tag](#fact.3).
+
+## Works cited
+
+~~~yaml fact
+- id: 3
+  kind: file
+  source: ../deploy.sh#L10-14
+  by: ann
+  confidence: high
+~~~
+````
+
+- **The claim** is the words between `[` and `](#fact.3)`. A check compares them with the source. Edit them and the fact is **unchecked** until it is checked again.
+- **The citation** is one record in a list. `id`, `kind` and `source` are required; every other key is metadata (`by`, `at`, `as_of`, `confidence`, `note`, `tags`, `stale_after`, `last_checked`). A source is written as it is, so a `)` needs no escape.
+- **The fence** is `yaml fact` (or `yml fact`). GitHub colours it as YAML. A page may hold several, usually one under Works cited. A fence shown as an example inside a longer fence is not a citation.
+- **Lint** names a claim with no record, a record with no claim, an unclosed `[`, a stray `](#fact.3)` and a number used twice.
+- **Shown** (in `serve` and the built docs): the claim with its badge, and the records as the Facts list below the page.
+- `fact` writes both parts. `fix` moves every old block to this form; what was checked follows the fact, and the page's review goes stale (the words changed shape).
+
+The form below is the one before 2.3.4. It still reads.
+
+## The older block
 
 ```text
 [fact.KIND]{metadata}(source) the claim [fact.end]
@@ -104,7 +132,7 @@ writes it anyway). What `fact` checked is recorded, and its day is written as `l
 
 ## Checking
 
-`factcheck` with no arguments lists every block and its state, and the facts that are due. It runs nothing.
+`factcheck` with no arguments lists every block and its state, and the facts that are due. It runs nothing. In [`serve`](serve.md) each fact's card has a Check button, and a page's gear menu has "Check facts".
 
 | State | Meaning |
 |---|---|

@@ -62,7 +62,7 @@ server, so you never have to hunt for the process.
   holds this exact version and how many the policy wants (`signed 2 of 3: ann (checked the steps), bo`). A [fact block](formats/okf.md#facts-what-a-claim-rests-on-and-drift)
   shows as its claim and a badge (not yet checked, checked on a date, or drifted) that jumps to its entry on the Facts tab.
 - **Right:** a pencil (edit) and a gear (Move, Delete, Seal), then two tabs. **Page** is the outline, the pages that link to it and the pages it links to. **Facts** (only
-  on a page that has fact blocks) is the page's bibliography: for each fact its kind, source, state, line and claim.
+  on a page that has fact blocks) is the page's bibliography: for each fact its kind, source, state, line and claim, with a **Check** button (the gear menu has "Check facts" for the page). A fact that reads files here is checked at once; a `url`, `mcp` or `script` fact shows what it will fetch, call or run first.
 - **Top:** back and forward, a path, the search box with its type menu, a link to the repository (when `origin` has a web address), a theme button (system, light, dark) and **⏻**.
 
 **Seal-only collections.** A file that `seal.exempt` does not leave out (code, YAML, config) is a page here: read-only, as numbered

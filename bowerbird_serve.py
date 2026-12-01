@@ -936,7 +936,7 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                 d = docs[rel]
                 md = markdown.Markdown(extensions=["tables", "fenced_code", "toc"], extension_configs={"toc": {"toc_depth": "2-3"}})
                 F = bb.facts_mod()
-                shown, fact_entries = F.render(d["body"], (ROOT / rel).parent, Path(rel).name) if F and "[fact." in d["body"] else (d["body"], [])
+                shown, fact_entries = F.render(d["body"], (ROOT / rel).parent, Path(rel).name) if F and F.has_facts(d["body"]) else (d["body"], [])
                 htm = md.convert(shown)  # a fact block is its claim and a badge of its last check; the badge links to the Facts tab
                 out, back = [], []
                 for src, o in docs.items():

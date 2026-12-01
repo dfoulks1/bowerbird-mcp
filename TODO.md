@@ -4,10 +4,9 @@ Only what is open. What is done is in `CHANGELOG.md`.
 
 ## For 2.3.4
 
-Built, not yet released: a Check button on each fact card and "Check facts" in a page's ⚙ menu in `serve` (`/_factcheck`; local kinds run at once, fetch/call/run kinds show the plan first). Still to do:
+Built (2.3.4, in the CHANGELOG): the cited fact form, and a Check button on each fact card and "Check facts" in a page's ⚙ menu in `serve` (`/_factcheck`; local kinds run at once, fetch/call/run kinds show the plan first). Still to do:
 
-* Click through it in a browser (only tested over HTTP): the card button, the menu item, the plan page for a `url` fact, the drift banner.
-* Bump the version and add the CHANGELOG entry (`tools/qa.py` checks they agree); mention the buttons in `docs-src/serve.md` and `facts.md`, then `tools/qa.py --rebuild`.
+* Click through it in a browser (only tested over HTTP): the cited form's claim link and the Facts list, the card button, the menu item, the plan page for a `url` fact, the drift banner.
 * Checking a whole bower from `serve` is left out on purpose: `factcheck` on the command line does it.
 * `tools/tour.py` (a guided demo): `--auto` is tested; the prompts, your seal step and `serve` chapter are not. Decide where it is linked (README, Getting started). The README's `create deploy type=Playbook ...` example fails in 2.3.3 (`create` takes no `type=`).
 

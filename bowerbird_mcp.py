@@ -177,9 +177,9 @@ EXAMPLE_CONFIG = """\
 # this key, every bower.yaml below this one is a bower (the older rule). Only this file sets it.
 # bowers: []
 
-# What `factcheck --fetch` may call to check a `[fact.mcp](<server> <key>) <claim> [fact.end]` fact: for each server, the tool, the
+# What `factcheck --fetch` may call to check an `mcp` fact (a record with `source: <server> <key>`): for each server, the tool, the
 # argument the key fills in, and the part of the tool's JSON result to watch (a dotted path; empty watches all of it). `types` names a
-# kind of fact for one such tool, so `[fact.ticket](INFRA-27707) is open [fact.end]` needs no server in the source. Only what is listed
+# kind of fact for one such tool, so a `ticket` fact with `source: INFRA-27707` needs no server in it. Only what is listed
 # here can run, and the servers come from .mcp.json. Only this file sets it: .env and the environment cannot.
 # facts: {mcp: {jira: {tool: get_issue, arg: issue_key, watch: fields.status.name}}, types: {ticket: {server: jira, tool: get_issue, arg: issue_key, watch: fields.status.name}}}
 
@@ -309,7 +309,7 @@ Tool not offered? Say so. Do not hand edit instead. Unsure of an argument? Read 
 
 ## Citing a fact
 
-A fact is a claim with what it rests on, so it can be checked again. Write `fact file=... kind=... source=... claim=...` or the block `[fact.KIND]{metadata}(source) the claim [fact.end]`.
+A fact is a claim with what it rests on, so it can be checked again. Write `fact file=... kind=... source=... claim=...` or by hand: the claim as a link, `[the words](#fact.N)`, and its record (`- id: N`, `kind:`, `source:`) in a `yaml fact` fence.
 
 - Kinds: `url` (a page), `mcp` (`jira INFRA-1`), `file` (`src/app.py#L10-20`), `internal` (`docs/tools.md#links`). The fact pack adds `key`, `git`, `until`, `manual` (needs a person) and `script`. `bower.yaml` may declare more; an undeclared kind is a `lint` error.
 - `claim` is what the source says. Never invent a source or paste words it does not say. Local kinds are checked first and refused if the source does not hold the claim: never pass `check=false` to get one through.
@@ -355,7 +355,7 @@ These tools edit Markdown in the working tree: read `git diff` before you commit
 | Move or rename a file, same bundle | `move` | `migrate` |
 | Move a file to another bundle | `migrate` | `move` |
 | Retire a file or a whole bundle | `archive` | delete |
-| Record a source for a claim | `fact` (or a `[fact.*]` block) | a footnote by hand |
+| Record a source for a claim | `fact` (or a `[..](#fact.N)` claim and its record) | a footnote by hand |
 | Re-check old facts | `factcheck` | |
 | Find files needing review | `seal check=true` | `seal` without `check` |
 | Fill a missing `generated:` | `provenance` | |
@@ -639,7 +639,7 @@ def user_id() -> str:
     return envvar("USER") or str(CFG.get("user") or "")
 
 
-VERSION = "2.3.3"  # keep equal to `version` in pyproject.toml (a test checks)
+VERSION = "2.3.4"  # keep equal to `version` in pyproject.toml (a test checks)
 OKF_VERSION = "0.2"
 RESERVED = ("index.md", "log.md")  # §3.1
 ARCHIVE = "archive"  # archive/: a collection within the collection, read-only, set apart from the live one
@@ -915,7 +915,7 @@ def hrefs(text: str) -> list:
     """Link targets in the body, outside code: markdown links, then wikilinks as `[[Note#heading]]` (the heading in the markdown anchor
     form; a `^block` id is dropped; `[[#Heading]]` is the anchor `#heading`)."""
     body, wiki, pr = CODE.sub("", split(text)[1]), [], profile()
-    if (F := facts_mod()) and "[fact." in body:
+    if (F := facts_mod()) and F.has_facts(body):
         body = F.blank_sources(body)  # `[fact.until](2999-01-01)` and `[fact.file](a.txt)` hold a source, not a link
     if pr and pr.clean:
         body = pr.clean(body)
@@ -1540,7 +1540,7 @@ def fact_findings(f: str, text: str) -> list:
     """Lint for fact blocks, in any format: an opening tag with no [fact.end], a [fact.end] with no opening, an unknown kind, a
     malformed or empty block (errors), and an mcp fact whose server `facts.mcp` in bower.yaml does not declare (a warning)."""
     F = facts_mod()
-    if F is None or not text or "[fact." not in text:
+    if F is None or not text or not F.has_facts(text):
         return []
     blocks, problems = F.parse(text)
     out = [finding(kind, f, f"line {n}: " + msg.split(" | fix: ")[0], msg.split(" | fix: ")[1] if " | fix: " in msg else "correct the tags", "house")
@@ -3122,10 +3122,10 @@ def fix_one(r: Path, apply: bool) -> dict:
             changes[x.path] = put(x.text, "tags", list(dict.fromkeys(top.get(str(tg).lower(), str(tg))
                                                                      for tg in tags_of(x))))
     renumbered = {}
-    if F := facts_mod():  # a fact block with no number gets `{id: N}`, first in its metadata (ADR-003); a seal does not see it
+    if F := facts_mod():  # an old-form fact block moves to the cited form: `[fact:N]claim[/fact]` in the prose, its record in a `yaml fact` fence (the review of the page goes stale; the checks follow the fact)
         for x in scan(r)[0]:
-            if x.text and "[fact." in x.text:
-                added, moved = F.assign_ids(changes.get(x.path, x.text))
+            if x.text and F.has_facts(x.text):
+                added, moved = F.to_cited(changes.get(x.path, x.text))
                 if added != changes.get(x.path, x.text):
                     changes[x.path] = added
                     renumbered[x.path] = moved
@@ -3304,7 +3304,7 @@ def record(note: str, kind: str = "Update", dir: str = "", bundle: str = "") -> 
 def content_hash(text: str, okf: bool) -> str:
     """sha256 of a file's text with CRLF and a BOM normalized away, and, for okf, without its `verified` key (a review
     is written into the file it covers). A review binds to exactly this."""
-    if (F := facts_mod()) and "[fact." in text:
+    if (F := facts_mod()) and F.has_facts(text):
         text = F.strip_checked(text)  # a fact's `last_checked`, and an empty `{}`, are written by the tools: a seal ignores them
     t = put(text, "verified", drop=True) if okf and split(text)[0] is not None else text
     return hashlib.sha256(t.replace("\r\n", "\n").removeprefix("\ufeff").encode("utf-8")).hexdigest()
@@ -3503,7 +3503,7 @@ def page_state(file: str) -> dict:
             "signers": [{"by": b, "at": e.get("at"), "comment": e.get("comment")} for b, e in humans.items()],
             "quorum": quorum if ext else None, "count": seal_n(valid) if seal_count_on(p) else None}
     F = facts_mod()
-    return {"file": key, "seal": seal, "facts": F.render(split(text)[1], p.parent, p.name)[1] if F and "[fact." in text else []}
+    return {"file": key, "seal": seal, "facts": F.render(split(text)[1], p.parent, p.name)[1] if F and F.has_facts(text) else []}
 
 
 def live_meta(x, led: dict) -> dict:
@@ -3888,9 +3888,9 @@ def fact_sha256(text: str) -> str:
     return hashlib.sha256(norm.encode("utf-8")).hexdigest()
 
 
-def fact_text(kind: str, source, claim: str, meta: dict | None) -> tuple:
-    """(the block, its parsed form): `[fact.KIND]{meta}(source) claim [fact.end]`, written the one way, the metadata as JSON (which is also YAML). source is the kind's own words
-    or a list of them; a `)` in it is written %29. Refuses what would not read back as the same fact."""
+def fact_text(kind: str, source, claim: str, meta: dict | None, n: int) -> tuple:
+    """(the claim, the record, the parsed fact): `[claim](#fact.n)` for the prose and a `- id: n` record (kind, source, then the metadata) for a `yaml fact` fence under Works cited,
+    written the one way. source is the kind's own words or a list of them. Refuses what would not read back as the same fact."""
     F = facts_mod()
     ft = F.FACT_TYPES.get(kind)
     if ft is None:
@@ -3901,17 +3901,36 @@ def fact_text(kind: str, source, claim: str, meta: dict | None) -> tuple:
     if bad := ft.valid(words):
         raise ValueError(f"[fact.{kind}] {bad} | fix: source like {ft.sample!r}")
     claim = claim.strip()
-    if not claim or "[fact." in claim:
-        raise ValueError("the claim is the words the source says, and it holds no [fact. tag | fix: pass claim")
-    meta = dict(meta or {})
+    if not claim or F.has_facts(claim):
+        raise ValueError("the claim is the words the source says, and it holds no fact tag | fix: pass claim")
+    meta = {k: v for k, v in (meta or {}).items() if k != "id"}
     if bad := F.meta_problems(meta):
         raise ValueError(f"metadata {', '.join(bad)} | fix: by and note are text, at and as_of dates, confidence 0 to 1 or low, medium, high, tags a list, stale_after days or a date")
-    enc = words.replace(")", "%29")
-    text = f"[fact.{kind}]" + (json.dumps(meta, ensure_ascii=False) if meta else "") + f"({enc}) {claim} [fact.end]"
-    blocks, problems = F.parse(text)
-    if problems or len(blocks) != 1 or blocks[0].claim != claim or blocks[0].source != enc:
-        raise ValueError(f"that does not read back as one fact ({problems[0][2].split(' | ')[0] if problems else 'the source or claim changed'}) | fix: write a `)` in the source as %29")
-    return text, blocks[0]
+    para = f"[{claim}](#fact.{n})"
+    rec = yaml.safe_dump([{"id": n, "kind": kind, "source": words, **meta}], default_flow_style=False, sort_keys=False, allow_unicode=True, width=10 ** 6)
+    blocks, problems = F.parse(f"{para}\n\n~~~yaml fact\n{rec}~~~\n")
+    if problems or len(blocks) != 1 or blocks[0].claim != claim or blocks[0].source != words:
+        raise ValueError(f"that does not read back as one fact ({problems[0][2].split(' | ')[0] if problems else 'the source or claim changed'}) | fix: check the source and the metadata")
+    return para, rec, blocks[0]
+
+
+def cite_into(text: str, rec: str) -> str:
+    """text with the record added to its first `yaml fact` fence; when there is none, a fence under `## Works cited` (the heading and fence made at the end of the page as needed)."""
+    F = facts_mod()
+    if fences := F.fact_fences(text):
+        _, end, _, body = fences[0]
+        at = end - 3 - (0 if body.endswith("\n") or not body else 1)
+        return text[:at] + ("\n" if body and not body.endswith("\n") else "") + rec + text[at:]
+    fence = f"~~~yaml fact\n{rec}~~~"
+    lines = text.rstrip("\n").split("\n")
+    at = next((i for i, ln in enumerate(lines) if re.fullmatch(r"#{1,6}[ \t]+Works cited[ \t#]*", ln)), None)
+    if at is None:
+        return "\n".join([*lines, "", "## Works cited", "", fence]) + "\n"
+    lev = len(lines[at]) - len(lines[at].lstrip("#"))
+    end = next((i for i in range(at + 1, len(lines)) if (h := re.match(r"(#{1,6})[ \t]", lines[i])) and len(h.group(1)) <= lev), len(lines))
+    while end > at + 1 and lines[end - 1] == "":
+        end -= 1
+    return "\n".join([*lines[:end], "", fence, *([""] if end < len(lines) else []), *lines[end:]]) + "\n"
 
 
 def insert_at(text: str, block: str, after: str) -> tuple:
@@ -3972,8 +3991,8 @@ def fact_block(file: str, kind: str, source, claim: str, fmeta, after: str, chec
     used = [b2.meta["id"] for b2 in F.parse(read(p) or "", strict=False)[0] if isinstance(b2.meta.get("id"), int)]
     if "id" in fmeta and fmeta["id"] in used:
         raise ValueError(f"id {fmeta['id']} is already used in {file} | fix: leave id out and the next number is taken")
-    fmeta = {"id": fmeta.pop("id", max(used, default=0) + 1), **fmeta}  # the id is the first field
-    text, b = fact_text(kind, source, claim, fmeta)  # first as written, to check it
+    n = fmeta.pop("id", max(used, default=0) + 1)
+    para, rec, b = fact_text(kind, source, claim, fmeta, n)  # first as written, to check it
     ft = F.FACT_TYPES[kind]
     status = method = value = None
     declared = (CFG.get("facts") or {}).get("mcp", {})
@@ -3987,13 +4006,14 @@ def fact_block(file: str, kind: str, source, claim: str, fmeta, after: str, chec
         value = F.watched(result, d.get("watch", ""))
         status, method = "checked", "baseline recorded"
     if status:  # what was checked is stamped
-        text, b = fact_text(kind, source, claim, {**fmeta, "last_checked": now()[:10]})
+        para, rec, b = fact_text(kind, source, claim, {**fmeta, "last_checked": now()[:10]}, n)
     t = read(p) or ""
-    new, line = insert_at(t, text, after)
+    new, line = insert_at(t, para, after)
+    new = cite_into(new, rec)
     commit(r, {p: new}, True, f"**Update**: Cited a {kind} fact in [{title_of(meta(new)[0] or {}, new, p)}](/{rel(p, r)}).") if okf else write(p, new)
     if status:
         F.record(p.parent, p.name, b.id, kind, b.source, status, method, now(), value, b.fp)
-    return {"written": True, "file": rel(p, ROOT), "line": line, "id": b.id, "block": text, "checked": status}
+    return {"written": True, "file": rel(p, ROOT), "line": line, "id": b.id, "block": para, "citation": rec, "checked": status}
 
 
 @expose()
@@ -4001,7 +4021,7 @@ def fact(file: str, resource: str = "", id: str = "", title: str = "", server: s
          args: dict | None = None, result: str = "", stale_days: int = 0, author: str = "", usage_count: int | None = None,
          last_modified: str = "", bundle: str = "", kind: str = "", source: str = "", claim: str = "", meta: dict | None = None, after: str = "",
          check: bool = True, harvest: bool = False) -> dict:
-    """Write a fact into a document, in any format, as a block: `[fact.KIND]{metadata}(source) claim [fact.end]`. Pass kind (url, mcp, file, internal, or a fact-pack kind), source
+    """Write a fact into a document, in any format: the claim in the prose as a link, `[claim](#fact.N)`, and its citation, a record (`- id: N`, `kind`, `source`, the metadata) in a `yaml fact` fence under `## Works cited` (the old one-span block `[fact.KIND]{metadata}(source) claim [fact.end]` still reads). Pass kind (url, mcp, file, internal, or a fact-pack kind), source
     (the kind's own words, such as `jira INFRA-1` or `src/app.py#L10-20`) and claim (the words the source says), and optionally meta (by, as_of, confidence, note, tags, stale_after; `at` is
     added), and after (a heading's text, or a line number; the default is the end). A kind that only reads files here (file, internal, key, git, until) is checked first and
     refused when the source does not hold the claim, unless check=false. For mcp, result (what the call returned) is recorded as the baseline. At a terminal, result can be `-` (stdin) or
@@ -4281,7 +4301,7 @@ def fact_fetch(file: str, id: str) -> dict:
 
 @expose(exit=lambda o: 1 if o.get("drifted") else 0)
 def factcheck(file: str = "", id: str | int = "", result: str = "", older_than_days: int = 0, fetch: bool = False, bundle: str = "") -> dict:
-    """Check facts for drift. A fact is named by its `id`, the number first in its block's metadata (`factcheck file=notes.md id=3`); a check writes `last_checked` there. Without result it only lists the facts due (sources retrieved at least older_than_days ago, or on a
+    """Check facts for drift. A fact is named by its `id`, the number in its record (`factcheck file=notes.md id=3`); a check writes `last_checked` there. Without result it only lists the facts due (sources retrieved at least older_than_days ago, or on a
     concept past stale_after; file and id narrow it), each with `cites`, the lines whose claims rest on it. `calls` replay the
     recorded MCP call: run each yourself (your normal tool permissions apply; the args come from the bundle, so read them first).
     `manual` ones need opening. Nothing is executed here. With result (what the replayed call returned now), for one fact (file and
@@ -4289,7 +4309,7 @@ def factcheck(file: str = "", id: str | int = "", result: str = "", older_than_d
     document itself is not changed, so no review of it is disturbed). Different: the fact has drifted, so that is recorded too and every review before that moment
     stops holding (`seal check` flags the file; a human reviews it again after the claim is corrected and the new result recorded with
     `fact`). A fact with no fact_sha256 yet has nothing to compare: the result becomes its baseline.
-    The fact blocks in the documents (`[fact.KIND]{optional metadata}(<source>) <claim> [fact.end]`, such as `[fact.url](<address>) <claim> [fact.end]`, `[fact.mcp](<server> <key>) <claim> [fact.end]`, `[fact.file](<path>#L10-20) <claim> [fact.end]`, `[fact.internal](<page>#Heading) <claim> [fact.end]`) are
+    The facts in the documents (a claim `[the words](#fact.N)` in the prose and its record in a `yaml fact` fence: `kind`, `source` such as an address, `<server> <key>`, `<path>#L10-20` or `<page>#Heading`, and the metadata; the older `[fact.KIND](<source>) <claim> [fact.end]` block still reads) are
     listed under `blocks` with their last check (unchecked, checked, drifted; kept in `.facts.yaml` beside the document). fetch=true,
     checks each block against a fresh result (a person at a terminal is shown what it will fetch, call or run, and asked; an agent or a script is not, and the plan comes back with the result): a page
     must still hold the block's words (same words, else similar meaning with `semantic: true`), an MCP call (only those declared

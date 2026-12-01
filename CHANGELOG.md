@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.3.4 (unreleased)
+
+### Changed
+- **A fact is a claim link and a record.** The claim stays in the prose as a link, `[the words](#fact.3)`; its source, kind and metadata are a record, `- id: 3`, in a `yaml fact` fence (usually under Works cited). The number pairs them, so editing the prose cannot rewrite where a claim came from. In `serve` and the built docs the claim shows with its badge and the records are the Facts list; anywhere else it is an ordinary link and a code block. The form before (`[fact.KIND]{metadata}(source) claim [fact.end]`) still reads.
+- **`fact` writes both parts**: the claim where `after` says, and its record in the page's `yaml fact` fence (made under `## Works cited` when there is none). A `)` in a source needs no `%29`. `fact` returns the record as `citation`.
+- **`fix` moves old blocks to the new form.** What was checked follows the fact (same fingerprint); the page's review goes stale, the words having changed shape.
+- **`lint`** names a claim with no record, a record with no claim, a `(#fact.N)` that ends no link, a number used twice, and a record with no `id`, `kind` or `source`.
+- **A seal ignores a check's `last_checked` in a record**, as it does in a block's metadata.
+
+### Added
+- **A Check button on each fact card, and "Check facts" in a page's gear menu in `serve`** (`/_factcheck`). Local kinds run at once; `url`, `mcp` and `script` facts show the plan first. Checking a whole bower stays on the command line (`factcheck`).
+- **`tools/tour.py`**, a guided demo.
+
 ## 2.3.3 (unreleased)
 
 ### Added

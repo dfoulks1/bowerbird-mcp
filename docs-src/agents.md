@@ -85,7 +85,7 @@ Tool not offered? Say so. Do not hand edit instead. Unsure of an argument? Read 
 
 ## Citing a fact
 
-A fact is a claim with what it rests on, so it can be checked again. Write `fact file=... kind=... source=... claim=...` or the block `[fact.KIND]{metadata}(source) the claim [fact.end]`.
+A fact is a claim with what it rests on, so it can be checked again. Write `fact file=... kind=... source=... claim=...` or by hand: the claim as a link, `[the words](#fact.N)`, and its record (`- id: N`, `kind:`, `source:`) in a `yaml fact` fence.
 
 - Kinds: `url` (a page), `mcp` (`jira INFRA-1`), `file` (`src/app.py#L10-20`), `internal` (`docs/tools.md#links`). The fact pack adds `key`, `git`, `until`, `manual` (needs a person) and `script`. `bower.yaml` may declare more; an undeclared kind is a `lint` error.
 - `claim` is what the source says. Never invent a source or paste words it does not say. Local kinds are checked first and refused if the source does not hold the claim: never pass `check=false` to get one through.
@@ -131,7 +131,7 @@ These tools edit Markdown in the working tree: read `git diff` before you commit
 | Move or rename a file, same bundle | `move` | `migrate` |
 | Move a file to another bundle | `migrate` | `move` |
 | Retire a file or a whole bundle | `archive` | delete |
-| Record a source for a claim | `fact` (or a `[fact.*]` block) | a footnote by hand |
+| Record a source for a claim | `fact` (or a `[..](#fact.N)` claim and its record) | a footnote by hand |
 | Re-check old facts | `factcheck` | |
 | Find files needing review | `seal check=true` | `seal` without `check` |
 | Fill a missing `generated:` | `provenance` | |

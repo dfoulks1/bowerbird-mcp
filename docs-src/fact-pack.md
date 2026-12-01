@@ -19,7 +19,7 @@ build still shows the block from its recorded state.
 
 ## The five kinds
 
-Each is a block like any other, `[fact.KIND]{metadata}(source) the claim [fact.end]` (the grammar is on the [Facts](facts.md) page), on one line or many. A check records its result in `.facts.yaml` beside the document, and the day as `last_checked` in the block.
+Each is a fact like any other: the claim as a link, `[the words](#fact.N)`, and a record with its `kind` and `source` (the grammar is on the [Facts](facts.md) page). A check records its result in `.facts.yaml` beside the document, and the day as `last_checked` in the record.
 
 | Kind | Source | Holds while | First check |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Each is a block like any other, `[fact.KIND]{metadata}(source) the claim [fact.e
 drift.
 
 **`git`.** `tag NAME` is the commit the tag points at; `file REVISION PATH` is the file's blob at that revision (`main`, a tag, a commit), with the path from the repository's root. The repository is the one around the
-document, or one the root `bower.yaml` names: with `facts: {repos: {infra: ~/src/infra}}`, `[fact.git](infra tag v1.2)` and `[fact.git](infra file main docs/x.md)` read that checkout (an absolute path, `~/`,
+document, or one the root `bower.yaml` names: with `facts: {repos: {infra: ~/src/infra}}`, a `git` record with `source: infra tag v1.2` or `source: infra file main docs/x.md` reads that checkout (an absolute path, `~/`,
 or relative to the root). A local checkout only: nothing is fetched. A page never names a path, only the alias; an alias not declared, or a checkout not on this machine, is skipped, not a drift. A tag that moved or was deleted, or a file that changed, is a drift. A name or revision cannot start with `-`. The command that runs is always `git rev-parse`.
 
 **`until`.** A claim with an end date: a freeze, a deadline, a promise. Nothing is read. Once the date passes it drifts, and editing the date makes a new fact.
@@ -51,7 +51,7 @@ facts:
     latest: {cmd: [git, describe, --tags, "{key}"], timeout: 10}   # 30 seconds unless `timeout` says otherwise
 ```
 
-A page names the script and may give one key (`[fact.script](latest main) ...`), which replaces `{key}` in the arguments. The key is one word of letters, digits and `_ . / : @ = + -`, and it
+A page names the script and may give one key (a record with `kind: script` and `source: latest main`), which replaces `{key}` in the arguments. The key is one word of letters, digits and `_ . / : @ = + -`, and it
 cannot start with `-`, so it cannot become a second argument or a shell command; anything else is not a fact. A page can never name a command, and a script in a nested `bower.yaml` is
 ignored. The command runs with the collection root as its working directory. A person at a terminal is shown the command by `--fetch` and asked first (`factcheck id=` shows it and asks too); an agent runs it without being asked, and the command comes back with the result. A command that exits non-zero is skipped, not a drift. Its output is kept in `.facts.yaml`, so a command that prints a secret writes it to a committed file.
 

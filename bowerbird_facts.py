@@ -25,6 +25,14 @@ import yaml
 STATE = ".facts.yaml"  # beside the documents: the last check of each of their fact blocks (commit it, like .waxseals.yaml)
 TAG = re.compile(r"\[fact\.([a-z]+)\]")  # [fact.<kind>](<source>) opens, [fact.end] closes
 SOURCE = re.compile(r"\(([^)\n]*)\)")  # the source, right after an opening tag
+CLAIM = re.compile(r"\]\(#fact\.(\d+)\)")  # the claim is a link, [the words](#fact.3); its citation is a record of the same number in a `yaml fact` fence
+CLAIM_TARGET = re.compile(r"\]\(#fact\.\d+\)")
+FENCE_HEAD = re.compile(r"(?:```|~~~)[ \t]*ya?ml[ \t]+fact[ \t]*\n")  # GitHub highlights it as YAML; `fact` marks it as ours
+
+
+def has_facts(text: str) -> bool:
+    """Might this text hold a fact: an old `[fact.` block, a `(#fact.N)` claim link or a `yaml fact` fence? A cheap test before parse."""
+    return "[fact." in text or "(#fact." in text or bool(re.search(r"(?:```|~~~)[ \t]*ya?ml[ \t]+fact\b", text))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -98,6 +106,7 @@ class Block(NamedTuple):
     meta: dict = {}  # noqa: RUF012 (a NamedTuple default; never changed) the optional `{...}` after the opening tag: who wrote it, when, how sure; free keys are kept. It is not part of the id.
     meta_span: tuple = (-1, -1)  # where that `{...}` is in the text, braces included; (-1, -1) when the block has none
     fp: str = ""  # a fingerprint of the kind, the source and the words: when it differs from the one a check recorded, the fact was edited since
+    cite: tuple = (-1, -1)  # a cited fact: where its record is in a `yaml fact` fence (the claim is the span start..end); (-1, -1) for an old block, whose one span holds both
 
 
 STD_META = ("id", "by", "at", "as_of", "confidence", "note", "tags", "stale_after", "last_checked")  # the keys with a meaning; any other key is kept and shown
@@ -177,11 +186,17 @@ LAST_CHECKED = re.compile(r'(?:^|,)\s*"?(?:last_checked|id)"?\s*:\s*(?:"[^"]*"|[
 
 
 def strip_checked(text: str) -> str:
-    """text as a review sees it: in each fact block's metadata, the `id` and `last_checked` pairs are dropped, and a mapping left empty (or written as `{}`) is dropped with its braces. The
-    tools write those (`fix` and `fact` number a fact, a check stamps the day), so a seal does not break when they do. Everything else is the document, byte for byte."""
-    if "[fact." not in text:
+    """text as a review sees it: in each fact block's metadata, the `id` and `last_checked` pairs are dropped, and a mapping left empty (or written as `{}`) is dropped with its braces. In a
+    cited fact's record, the `last_checked` line is dropped. The tools write those (`fix` and `fact` number a fact, a check stamps the day), so a seal does not break when they do.
+    Everything else is the document, byte for byte."""
+    if not has_facts(text):
         return text
-    for b in sorted(parse(text, strict=False)[0], key=lambda b: -b.meta_span[0]):
+    for b in sorted(parse(text, strict=False)[0], key=lambda b: -max(b.meta_span[0], b.cite[0])):
+        if b.cite[0] >= 0:
+            c, e = b.cite
+            seg = re.sub(r"\n[ \t]*last_checked:[^\n]*", "", text[c:e])
+            text = text[:c] + (seg if seg != text[c:e] else re.sub(r"^last_checked:[^\n]*\n[ \t]*", "", seg)) + text[e:]
+            continue
         s, e = b.meta_span
         if s < 0:
             continue
@@ -196,6 +211,15 @@ def with_last_checked(text: str, block_id: str, day: str) -> str:
     b = next((x for x in parse(text, strict=False)[0] if x.id == block_id), None)
     if b is None:
         return text
+    if b.cite[0] >= 0:  # a record in a yaml fence: the value where the key is, else a new line at its end
+        c, e = b.cite
+        seg = text[c:e]
+        if seg.startswith("{"):
+            return text  # shortcut: a record written as one flow mapping is not stamped, rewrite it as a block mapping
+        if re.search(r"(?m)^[ \t]*last_checked:", seg):
+            return text[:c] + re.sub(r"(?m)^([ \t]*last_checked:[ \t]*)[^\n]*", lambda m: m.group(1) + day, seg, count=1) + text[e:]
+        at = c + len(seg.rstrip())
+        return text[:at] + "\n" + " " * (c - text.rfind("\n", 0, c) - 1) + "last_checked: " + day + text[at:]
     s, e = b.meta_span
     if s < 0:
         at = b.start + len(f"[fact.{b.kind}]")
@@ -213,7 +237,7 @@ def with_last_checked(text: str, block_id: str, day: str) -> str:
 def assign_ids(text: str) -> tuple:
     """(text, {old id: new id}): every fact block with no numeric `id` gets the next free number in this document, as the first key of its metadata (`{id: 3}`, or `{id: 3, by: ann}`;
     JSON style where the metadata is JSON). A seal does not see the difference. The mapping is what a block's state is moved by."""
-    if "[fact." not in text:
+    if not has_facts(text):
         return text, {}
     blocks = parse(text, strict=False)[0]
     nxt = max([int(b.id) for b in blocks if b.id.isdigit() and b.meta.get("id") == int(b.id)] or [0]) + 1
@@ -240,9 +264,36 @@ def assign_ids(text: str) -> tuple:
     return text, moved
 
 
+def to_cited(text: str) -> tuple:
+    """(text, {old id: new id}): every old-form block `[fact.KIND]{meta}(source) claim [fact.end]` becomes `[claim](#fact.N)` in the prose and a record in a `yaml fact` fence (the page's first
+    one, else a new one under `## Works cited` at the end). N is the block's own `id`, else the next free number. The kind, source, claim and metadata are kept (a fact's check
+    state follows it: the fingerprint is the same), so only the shape changes."""
+    blocks = [b for b in parse(text, strict=False)[0] if b.cite[0] < 0]
+    if not blocks:
+        return text, {}
+    nxt = max([int(b.id) for b in parse(text, strict=False)[0] if b.id.isdigit() and b.meta.get("id") == int(b.id)] or [0]) + 1
+    moved: dict = {}
+    recs = []
+    for b in blocks:
+        if b.id.isdigit() and b.meta.get("id") == int(b.id):
+            n = int(b.id)
+        else:
+            n, nxt = nxt, nxt + 1
+            moved[b.id] = str(n)
+        recs.append({"id": n, "kind": b.kind, "source": b.source, **{k: v for k, v in b.meta.items() if k != "id"}})
+    for b, r in sorted(zip(blocks, recs), key=lambda x: -x[0].start):
+        text = text[:b.start] + f"[{b.claim}](#fact.{r['id']})" + text[b.end:]
+    rec = yaml.safe_dump(sorted(recs, key=lambda r: r["id"]), default_flow_style=False, sort_keys=False, allow_unicode=True, width=10 ** 6)
+    if fences := fact_fences(text):
+        _, end, _, body = fences[0]
+        at = end - 3 - (0 if body.endswith("\n") or not body else 1)
+        return text[:at] + ("\n" if body and not body.endswith("\n") else "") + rec + text[at:], moved
+    return text.rstrip("\n") + "\n\n## Works cited\n\n~~~yaml fact\n" + rec + "~~~\n", moved
+
+
 def blank_sources(text: str) -> str:
     """text with the `(source)` of every fact block blanked out, newlines and offsets kept: right after `[fact.KIND]` it looks like the target of a markdown link, and is not one."""
-    masked, out = mask(text), text
+    masked, out = mask(text), CLAIM_TARGET.sub(lambda m: "]" + " " * (len(m.group()) - 1), text)  # `(#fact.3)` is a number, not an anchor
     for t in reversed(list(TAG.finditer(masked))):
         if t.group(1) == "end":
             continue
@@ -337,6 +388,99 @@ def parse(text: str, strict: bool = True) -> tuple:
         blocks.append(Block(kind, source, claim, where, line(t.start()), str(num) if num is not None else fp, o.start(), t.end(), meta, span, fp))
     if opened is not None:
         problems.append((line(opened[0].start()), "unclosed_fact", f"[fact.{opened[0].group(1)}] has no [fact.end] | fix: close it with [fact.end]"))
+    if "(#fact." in masked or any(True for _ in fact_fences(text)):
+        more, bad = parse_cited(text, masked, strict, blocks)
+        blocks, problems = sorted(blocks + more, key=lambda b: b.start), problems + bad
+    return blocks, problems
+
+
+def fact_fences(text: str) -> list:
+    """[(start, end, body start, body)] for each `yaml fact` fence outside any other code: the places citations live. Found by the same tokens `mask` uses, so a fence shown as an example inside a bigger one is not one."""
+    out = []
+    for m in CODE.finditer(text):
+        g = m.group()
+        if g[:3] in ("```", "~~~") and (h := FENCE_HEAD.match(g)):
+            out.append((m.start(), m.end(), m.start() + h.end(), g[h.end():-3]))
+    return out
+
+
+def records_of(text: str, strict: bool) -> tuple:
+    """({number: (kind, source, meta, (start, end), line)}, problems) from the `yaml fact` fences: each holds a list of records, `- id: 3` then `kind`, `source` and the metadata keys
+    (by, at, confidence, ...). The span is the record's own text, so a check can stamp its `last_checked` without rewriting the rest."""
+    recs: dict = {}
+    problems: list = []
+    for _, _, base, body in fact_fences(text):
+        line = lambda i, base=base: text.count("\n", 0, base + i) + 1
+        try:
+            node, data = yaml.compose(body), yaml.safe_load(body)
+        except yaml.YAMLError as e:
+            problems.append((line(0), "bad_fact", f"a yaml fact fence is not valid YAML ({str(e).splitlines()[0][:80]}) | fix: a list of records: `- id: 3`, `kind: file`, `source: a.sh#L1`"))
+            continue
+        if data is None or node is None:
+            continue
+        if not isinstance(data, list) or not all(isinstance(r, dict) for r in data):
+            problems.append((line(0), "bad_fact", "a yaml fact fence holds a list of records | fix: `- id: 3` then `kind:` and `source:` on the lines below it"))
+            continue
+        for r, nd in zip(data, node.value):
+            where, n = line(nd.start_mark.index), r.get("id")
+            kind, src = r.get("kind"), r.get("source")
+            if not (isinstance(n, int) and not isinstance(n, bool) and n >= 1 and isinstance(kind, str) and src is not None):
+                problems.append((where, "bad_fact", "a record needs id (a whole number), kind and source | fix: - id: 3, kind: file, source: a.sh#L1"))
+                continue
+            ft = FACT_TYPES.get(kind)
+            source = " ".join(src) if isinstance(src, list) and src and all(isinstance(x, str) for x in src) else " ".join(str(src).split())
+            if ft is None and strict:
+                fix = "install the fact pack: pip install 'bowerbird-mcp[fact-pack]'" if kind in PACK else ", ".join(FACT_TYPES)
+                problems.append((where, "unknown_fact_kind", f"record {n}: {kind!r} is not a kind of fact | fix: {fix}"))
+            elif ft and (why := ft.valid(source)):
+                problems.append((where, "bad_fact", f"record {n}: {why} | fix: source like {ft.sample}"))
+            elif n in recs:
+                problems.append((where, "duplicate_fact_id", f"record {n} is written twice on this page | fix: one record for each number"))
+            else:
+                meta = {k: v.isoformat() if isinstance(v, (dt.date, dt.datetime)) else v for k, v in r.items() if k not in ("kind", "source")}
+                recs[n] = (kind, source, meta, (base + nd.start_mark.index, base + nd.end_mark.index), where)
+    return recs, problems
+
+
+def parse_cited(text: str, masked: str, strict: bool, taken: list) -> tuple:
+    """(blocks, problems) for the cited form: the claim in the prose, a link `[the words](#fact.3)`, and its citation, a record with `id: 3` in a `yaml fact` fence (usually under Works cited).
+    The number pairs them. The record holds no words: the claim is the link text. `taken` are the blocks of the old form already found (a number may not be used twice)."""
+    line = lambda pos: text.count("\n", 0, pos) + 1
+    recs, problems = records_of(text, strict)
+    claims: dict = {}
+    for m in CLAIM.finditer(masked):
+        n, i, depth = int(m.group(1)), m.start() - 1, 1
+        while i >= 0:  # back to the `[` that opens the link text, counting nested brackets, within the paragraph
+            c = masked[i]
+            if masked[i - 1:i] != "\\":
+                depth += (c == "]") - (c == "[")
+            if depth == 0:
+                break
+            if c == "\n" and masked[i - 1:i] == "\n":
+                i = -1
+                break
+            i -= 1
+        if i < 0 or depth or masked[i - 1:i] == "!":
+            problems.append((line(m.start()), "bad_fact", f"(#fact.{n}) is not the end of a link | fix: write [the words](#fact.{n}) in one paragraph"))
+            continue
+        if n in claims:
+            problems.append((line(i), "duplicate_fact_id", f"claim {n} is written twice on this page | fix: one claim for each number"))
+        else:
+            claims[n] = (text[i + 1:m.start()].strip(), i, m.end(), line(i), line(m.start()))
+    blocks: list = []
+    for n in sorted(set(claims) | set(recs)):
+        if n not in recs:
+            problems.append((claims[n][3], "bad_fact", f"[..](#fact.{n}) has no record | fix: add `- id: {n}`, `kind:` and `source:` to a `yaml fact` fence"))
+        elif n not in claims:
+            problems.append((recs[n][4], "bad_fact", f"record {n} has no claim in the prose | fix: write [the words](#fact.{n}) where the page says it"))
+        elif any(x.id == str(n) for x in taken):
+            problems.append((recs[n][4], "duplicate_fact_id", f"id {n} is already used by another fact in this document | fix: give it the next number"))
+        elif not claims[n][0]:
+            problems.append((claims[n][3], "bad_fact", f"[](#fact.{n}) has no words to check | fix: put the claim in the link text"))
+        else:
+            kind, source, meta, span, _ = recs[n]
+            claim, cs, ce, l1, l2 = claims[n]
+            blocks.append(Block(kind, source, claim, l1, l2, str(n), cs, ce, {**meta, "id": n}, (-1, -1), fact_id(kind, source, claim), span))
     return blocks, problems
 
 
@@ -424,19 +568,27 @@ def render(markdown: str, folder: Path, name: str) -> tuple:
     bibliography, and the entries): [{n, kind, source, claim, line, status, at, method, label}]. The state is read from the .facts.yaml in folder;
     nothing is written. The one place the docs hook and `serve` both ask, so the two show the same."""
     blocks, _ = parse(markdown, strict=False)
-    out, pos, entries = [], 0, []
+    entries: list = []
+    edits: list = []  # (start, end, what it becomes): a block's one span, or a cited fact's claim (shown) and its citation (gone)
     for n, b in enumerate(blocks, 1):
         st = status_of(folder, name, b)
         label = state_label(st)
         entries.append({"n": n, "id": b.id, "kind": b.kind, "source": b.source, "claim": b.claim, "line": b.line, "meta": b.meta, "due": due(b.meta, st), **st, "label": label})
         badge = f'<a class="fact-badge" data-state="{st["status"]}" href="#fact-{n}" id="fact-ref-{n}">{html.escape(label)}</a>'
         if b.line == b.end_line:  # an inline fact: the claim, then its state (an address links the claim; a server and key read before it)
-            out += [markdown[pos:b.start], (f"[{b.claim}]({b.source}) {badge}" if b.kind == "url" else f"{b.source} {b.claim} {badge}")]
+            shown = f"[{b.claim}]({b.source}) {badge}" if b.kind == "url" else f"{b.source} {b.claim} {badge}"
+            if b.cite[0] >= 0:  # a cited fact: the source is in the list below, so the prose keeps its own words
+                shown = f"{b.claim} {badge}"
         else:
             quote = "\n".join("> " + ln if ln.strip() else ">" for ln in b.claim.splitlines())
             link = f'<a href="{html.escape(b.source)}">source</a>' if b.kind == "url" else html.escape(b.source)
-            out += [markdown[pos:b.start], f"{quote}\n>\n> {badge} {link}"]
-        pos = b.end
+            shown = f"{quote}\n>\n> {badge} {link}"
+        edits.append((b.start, b.end, shown))
+    edits += [(a, z + (markdown[z:z + 1] == "\n"), "") for a, z, _, _ in fact_fences(markdown)]  # the citations are the Facts list below the page
+    out, pos = [], 0
+    for s, e, what in sorted(edits):
+        out += [markdown[pos:s], what]
+        pos = e
     return "".join(out) + markdown[pos:], entries
 
 

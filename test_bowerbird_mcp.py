@@ -2670,20 +2670,20 @@ def writer(d):
     (d / "data.txt").write_text("alpha\nbeta\ngamma\n")
     (d / "n.md").write_text("# A\n\n## S1\n\ntext one\n\n## S2\n\ntext two\n")
     got = bb.fact(file="n.md", kind="file", source="data.txt#L2", claim="beta", meta={"by": "claude", "confidence": "high"}, after="S1")
-    blk = f'[fact.file]{{"id": 1, "by": "claude", "confidence": "high", "at": "{bb.now()[:10]}", "last_checked": "{bb.now()[:10]}"}}(data.txt#L2) beta [fact.end]'  # the id first, the day it was checked last
-    assert got["written"] and got["block"] == blk and got["checked"] == "checked", got
+    cite = f'- id: 1\n  kind: file\n  source: data.txt#L2\n  by: claude\n  confidence: high\n  at: \'{bb.now()[:10]}\'\n  last_checked: \'{bb.now()[:10]}\'\n'  # the record, the number first
+    assert got["written"] and got["block"] == "[beta](#fact.1)" and got["citation"] == cite and got["checked"] == "checked", got
     body = (d / "n.md").read_text()
-    assert body.index("## S1") < body.index(blk) < body.index("## S2") and "text one\n\n[fact.file]" in body  # at the end of S1's section
+    assert body.index("## S1") < body.index("[beta](#fact.1)") < body.index("## S2") < body.index("## Works cited") < body.index(cite) and "text one\n\n[beta](#fact.1)" in body  # the claim at the end of S1's section, the record under Works cited
     assert [r["status"] for r in bb.fact_rows("n.md")] == ["checked"] and bb.fact_rows("n.md")[0]["meta"]["by"] == "claude"  # parsed back, and the check is recorded
-    assert got["id"] == "1" and F.parse(blk)[0][0].id == "1" and F.parse(blk)[0][0].fp == F.parse("[fact.file](data.txt#L2) beta [fact.end]")[0][0].fp  # the id is the number; the fingerprint ignores the metadata
+    assert got["id"] == "1" and F.parse(got["block"] + "\n\n~~~yaml fact\n" + cite + "~~~\n")[0][0].id == "1" and F.parse(got["block"] + "\n\n~~~yaml fact\n" + cite + "~~~\n")[0][0].fp == F.parse("[fact.file](data.txt#L2) beta [fact.end]")[0][0].fp  # the id is the number; the fingerprint ignores the metadata
     assert bb.fact(file="n.md", kind="file", source="data.txt#L1", claim="alpha")["id"] == "2"  # the next number in this document
     refused = raises(bb.fact, file="n.md", kind="file", source="data.txt#L2", claim="alpha")  # alpha is on line 1: not what those lines say
     assert "not written" in refused and "gamma?" not in (d / "n.md").read_text()
     assert bb.fact(file="n.md", kind="file", source="data.txt#L2", claim="alpha", check=False)["written"]  # a person may say they know better
     # the other kinds: no check at write time; a `)` in the source, a JSON list of words, a line number, the end of the file
-    assert "(https://x.test/a_(b%29) The words. [fact.end]" in bb.fact(file="n.md", kind="url", source="https://x.test/a_(b)", claim="The words.", after="line:1")["block"]  # a `)` is written %29
+    assert "source: https://x.test/a_(b)\n" in bb.fact(file="n.md", kind="url", source="https://x.test/a_(b)", claim="The words.", after="line:1")["citation"]  # a `)` is written %29
     w = bb.fact(file="n.md", kind="mcp", source=["jira", "INFRA-1"], claim="is open")
-    assert w["block"].startswith("[fact.mcp]{") and "(jira INFRA-1) is open [fact.end]" in w["block"] and (d / "n.md").read_text().rstrip().endswith("[fact.end]")
+    assert "kind: mcp" in w["citation"] and "source: jira INFRA-1" in w["citation"] and w["block"] == f"[is open](#fact.{w['id']})" and (d / "n.md").read_text().rstrip().endswith(w["block"])
     for bad, why in (({"kind": "nope", "source": "x", "claim": "c"}, "not a kind of fact"), ({"kind": "key", "source": "a b", "claim": "c"}, "fact pack"), ({"kind": "url", "source": "no", "claim": "c"}, "address"),
                      ({"kind": "url", "source": "https://x.test", "claim": "a [fact.end] b"}, "claim"), ({"kind": "url", "source": "https://x.test", "claim": "c", "meta": {"confidence": 9}}, "metadata confidence"),
                      ({"kind": "url", "source": "https://x.test", "claim": "c", "after": "Nope"}, "no heading")):
@@ -2716,7 +2716,7 @@ def writer(d):
             builtins.input = lambda _="": next(answers)
             try:
                 h = bb.fact(file="n.md", kind="url", source="https://x.test/p", harvest=True)
-                assert h["written"] and "Second paragraph is the one we quote here. [fact.end]" in h["block"] and "First paragraph" not in h["block"]
+                assert h["written"] and "[Second paragraph is the one we quote here.](#fact." in h["block"] and "First paragraph" not in h["block"]
                 bb.at_terminal = lambda: False
                 assert "terminal" in raises(bb.fact, file="n.md", kind="url", source="https://x.test/p", harvest=True)
             finally:
@@ -2733,7 +2733,7 @@ in_vault("markdown", {"n.md": "x\n"}, writer)
 def writer_okf(d):
     (d / "src.txt").write_text("one two three\n")
     w = bb.fact(file="a", kind="file", source="src.txt", claim="one two three")
-    assert w["written"] and "[fact.file]" in (d / "a.md").read_text() and bb.fact_rows("a.md")[0]["status"] == "checked"
+    assert w["written"] and "[one two three](#fact.1)" in (d / "a.md").read_text() and bb.fact_rows("a.md")[0]["status"] == "checked"
     old = bb.fact(file="a", resource="https://x.test/p", title="A page")
     assert old["footnote"] == "[^p]" and "sources" in (d / "a.md").read_text()
 in_vault("okf", {"index.md": '---\nokf_version: "0.2"\n---\n# KB\n', "a.md": "---\ntype: Note\ndescription: A.\n---\n# A\n\nBody text here.\n"}, writer_okf)
@@ -2752,23 +2752,43 @@ def numbered(d):
     stamped = (d / "n.md").read_text()
     assert "{last_checked: " + bb.now()[:10] + "}(data.txt#L1)" in stamped and "{by: ann}" in stamped  # the day is written in the block's own metadata, in its style
     assert bb.content_hash(stamped, False) == h0  # and a seal does not see it
-    # fix numbers them, in the first place of the metadata, moves what was checked, and still no seal sees it
+    # fix numbers them and moves them to the cited form (the claim in the prose, a record in a yaml fact fence), what was checked follows; the page's words change shape, so a review of the old shape is stale
     bb.fix(apply=True)
     numbered_text = (d / "n.md").read_text()
-    assert "{id: 1, last_checked: " in numbered_text and "{id: 2, by: ann}" in numbered_text, numbered_text
-    assert [b.id for b in F.parse(numbered_text)[0]] == ["1", "2"] and bb.content_hash(numbered_text, False) == h0
+    assert "[alpha](#fact.1)" in numbered_text and "[beta](#fact.2)" in numbered_text and "~~~yaml fact\n- id: 1\n  kind: file\n  source: data.txt#L1\n  last_checked:" in numbered_text and "  by: ann\n" in numbered_text, numbered_text
+    assert [b.id for b in F.parse(numbered_text)[0]] == ["1", "2"] and bb.content_hash(numbered_text, False) != h0
+    assert bb.content_hash(F.with_last_checked(numbered_text, "2", "2030-01-01"), False) == bb.content_hash(numbered_text, False)  # a check's stamp on a record is not seen by a seal
     assert bb.fact_rows("n.md")[0]["status"] == "checked" and bb.fact_rows("n.md")[1]["status"] == "unchecked"  # fact 1 kept its history under its new number
     r = bb.factcheck(file="n.md", id=2)  # a number is fine, as an int or as text
     assert r["checked"][0]["status"] == "checked" and bb.factcheck(file="n.md", id="1")["checked"][0]["id"] == "1"
     # an edited claim keeps its number, and is unchecked until it is checked again; two with one number is an error
-    edited = (d / "n.md").read_text().replace("alpha [fact.end]", "alpha beta [fact.end]")
+    edited = (d / "n.md").read_text().replace("[alpha](#fact.1)", "[alpha beta](#fact.1)")
     (d / "n.md").write_text(edited)
     assert bb.fact_rows("n.md")[0]["id"] == "1" and bb.fact_rows("n.md")[0]["status"] == "unchecked"
     assert bb.factcheck(file="n.md", id="1")["checked"][0]["status"] == "drifted"  # "alpha beta" is not what line 1 says
-    (d / "n.md").write_text("[fact.url]{id: 1}(https://x.test/a) a [fact.end] [fact.url]{id: 1}(https://x.test/b) b [fact.end]\n")
+    (d / "n.md").write_text("[fact.url]{id: 1}(https://x.test/a) a [fact.end] [fact.url]{id: 1}(https://x.test/b) b [fact.end]\n")  # the old form: two with one number
     assert any(f["kind"] == "duplicate_fact_id" for f in bb.lint(limit=0)["findings"])
     assert "already used" in raises(bb.fact, file="n.md", kind="url", source="https://x.test/c", claim="c", meta={"id": 1})
 in_vault("markdown", {"n.md": "x\n"}, numbered)
+
+
+# the cited form: the claim in the prose is a link, [words](#fact.N), its record in a `yaml fact` fence, paired by the number; any other link is left alone
+page = "# P\n\nSee [x](https://x.org) and [rollback runs the previous tag](#fact.3).\n\n## Works cited\n\n~~~yaml fact\n- id: 3\n  kind: file\n  source: d.sh#L1\n  by: ann\n~~~\n"
+got, probs = F.parse(page)
+assert len(got) == 1 and not probs and got[0].id == "3" and got[0].claim == "rollback runs the previous tag" and got[0].meta["by"] == "ann", (got, probs)
+shown, ents = F.render(page, Path("."), "p.md")
+assert "(#fact" not in shown and "~~~yaml" not in shown and "See [x](https://x.org) and rollback runs the previous tag <a" in shown and len(ents) == 1  # the record leaves the page; other links stay
+assert F.parse("[a [b] c](#fact.3)\n\n~~~yaml fact\n- id: 3\n  kind: file\n  source: d.sh\n~~~\n")[0][0].claim == "a [b] c"  # nested brackets are the link's own business
+stamped = F.with_last_checked(page, "3", "2030-01-02")
+assert "  by: ann\n  last_checked: 2030-01-02\n~~~" in stamped and F.strip_checked(stamped) == page and F.with_last_checked(stamped, "3", "2030-02-03").count("last_checked") == 1
+for text, kind, word in (("[a](#fact.3)\n", "bad_fact", "has no record"), ("~~~yaml fact\n- id: 3\n  kind: file\n  source: d.sh\n~~~\n", "bad_fact", "no claim"),
+                         ("a](#fact.3)\n", "bad_fact", "not the end of a link"),
+                         ("[a](#fact.3) [b](#fact.3)\n\n~~~yaml fact\n- id: 3\n  kind: file\n  source: d.sh\n~~~\n", "duplicate_fact_id", "twice"),
+                         ("[a](#fact.3)\n\n~~~yaml fact\n- id: 3\n  kind: nope\n  source: d.sh\n~~~\n", "unknown_fact_kind", "not a kind"),
+                         ("~~~yaml fact\n- kind: file\n~~~\n", "bad_fact", "needs id")):
+    pr = F.parse(text)[1]
+    assert any(k == kind and word in m for _, k, m in pr), (text, pr)
+assert not F.parse("````text\n~~~yaml fact\n- id: 3\n  kind: file\n  source: d.sh\n~~~\n````\n")[1]  # an example inside a bigger fence is not a citation
 
 
 # seal-extensions is a bundled add-on, registered as bowerbird_mcp is imported; simulated absent (SEAL_EXT cleared), a collection that turns extensions on is refused, and loses no seal
@@ -2940,7 +2960,7 @@ def realworld(d):
         finally:
             os.chdir(HERE)
         body = (d / "n.md").read_text()
-        assert f"({base}/ok) The quick brown fox" in body and "(jira INFRA-1) is open" in body, body  # not made into /cwd/https:/...
+        assert f"source: {base}/ok\n" in body and "source: jira INFRA-1\n" in body and "[The quick brown fox" in body, body  # not made into /cwd/https:/...
         run = lambda i: bb.factcheck(file="n.md", id=i)["checked"][0]
         assert run(1)["status"] == "checked" and "lazy dog" in bb.fact_rows("n.md")[0]["source"] or run(1)["status"] == "checked"
         json.dumps(bb.factcheck(file="n.md"))  # the listing holds the stamped date as text, so it is JSON
@@ -2954,7 +2974,7 @@ def realworld(d):
         # a `)` in a source, written %29, is a `)` when the file is read
         (d / "a(b).txt").write_text("alpha beta\n")
         r = bb.fact(file="n.md", kind="file", source="a(b).txt", claim="alpha beta")
-        assert r["checked"] == "checked" and "(a(b%29.txt)" in r["block"]
+        assert r["checked"] == "checked" and "source: a(b).txt\n" in r["citation"]
         # no .mcp.json is a skipped check, not a traceback
         r = bb.fact(file="n.md", kind="mcp", source="nosrv KEY-1", claim="is open", check=False)
         got = bb.factcheck(file="n.md", id=r["id"])["checked"][0]
@@ -3000,7 +3020,7 @@ def okf_files_mode(d):
         assert bb.page_state("a.md")["seal"]["state"] == "sealed"
         (d / "src.txt").write_text("the freeze is on\n")
         w = bb.fact(file="a.md", kind="file", source="src.txt", claim="the freeze is on")
-        assert w["written"] and "[fact.file]" in a.read_text() and "sources:" not in a.read_text().split("---")[1]
+        assert w["written"] and "[the freeze is on](#fact.1)" in a.read_text() and "sources:" not in a.read_text().split("---")[1]
         assert bb.page_state("a.md")["seal"]["state"] == "broken-seal"  # a new block is an edit to the page
         asyncio.run(bb.seal(file="a.md", by="process:ci"))
         assert bb.page_state("a.md")["seal"]["state"] == "sealed" and bb.page_state("a.md")["facts"][0]["status"] == "checked"

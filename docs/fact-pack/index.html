@@ -267,7 +267,7 @@
           </nav>
         
         <article><h1 id="the-fact-pack">The fact pack<a class="headerlink" href="#the-fact-pack" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-30T13:39:17Z</p>
+<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-01T17:19:02Z</p>
 
 <p><strong>Use it when</strong> a claim rests on something other than a web page, a file or another page of the collection: a value in a config file, a tag in git, a date, a
 command's output, or something only a person can say.</p>
@@ -278,7 +278,7 @@ command's output, or something only a person can say.</p>
 <p>The extra adds nothing but <code>tomli</code> on Python below 3.11 (to read TOML); the code is in the wheel, and Bowerbird registers it as it starts. If it cannot load (a damaged install), a page that uses one of its kinds is a <code>lint</code> error that says what to install, and the docs
 build still shows the block from its recorded state.</p>
 <h2 id="the-five-kinds">The five kinds<a class="headerlink" href="#the-five-kinds" title="Link to this section">#</a></h2>
-<p>Each is a block like any other, <code>[fact.KIND]{metadata}(source) the claim [fact.end]</code> (the grammar is on the <a href="../facts/">Facts</a> page), on one line or many. A check records its result in <code>.facts.yaml</code> beside the document, and the day as <code>last_checked</code> in the block.</p>
+<p>Each is a fact like any other: the claim as a link, <code>[the words](#fact.N)</code>, and a record with its <code>kind</code> and <code>source</code> (the grammar is on the <a href="../facts/">Facts</a> page). A check records its result in <code>.facts.yaml</code> beside the document, and the day as <code>last_checked</code> in the record.</p>
 <table>
 <thead>
 <tr>
@@ -325,7 +325,7 @@ build still shows the block from its recorded state.</p>
 (<code>servers.0.host</code>). The value is compared as text, and a number or list is written as JSON. TOML needs Python 3.11, or <code>tomli</code>, which the pack requires on 3.10. A missing file or key is a
 drift.</p>
 <p><strong><code>git</code>.</strong> <code>tag NAME</code> is the commit the tag points at; <code>file REVISION PATH</code> is the file's blob at that revision (<code>main</code>, a tag, a commit), with the path from the repository's root. The repository is the one around the
-document, or one the root <code>bower.yaml</code> names: with <code>facts: {repos: {infra: ~/src/infra}}</code>, <code>[fact.git](infra tag v1.2)</code> and <code>[fact.git](infra file main docs/x.md)</code> read that checkout (an absolute path, <code>~/</code>,
+document, or one the root <code>bower.yaml</code> names: with <code>facts: {repos: {infra: ~/src/infra}}</code>, a <code>git</code> record with <code>source: infra tag v1.2</code> or <code>source: infra file main docs/x.md</code> reads that checkout (an absolute path, <code>~/</code>,
 or relative to the root). A local checkout only: nothing is fetched. A page never names a path, only the alias; an alias not declared, or a checkout not on this machine, is skipped, not a drift. A tag that moved or was deleted, or a file that changed, is a drift. A name or revision cannot start with <code>-</code>. The command that runs is always <code>git rev-parse</code>.</p>
 <p><strong><code>until</code>.</strong> A claim with an end date: a freeze, a deadline, a promise. Nothing is read. Once the date passes it drifts, and editing the date makes a new fact.</p>
 <p><strong><code>manual</code>.</strong> What no machine can read. <code>factcheck --fetch</code>, run by a person at a terminal, shows the source and the claim and asks <code>Still true? [y/N]</code>; no is a drift. An agent cannot
@@ -335,7 +335,7 @@ answer it, so its run skips a <code>manual</code> fact (it is reported as skippe
   scripts:
     uvver: {cmd: [uv, --version]}
     latest: {cmd: [git, describe, --tags, "{key}"], timeout: 10}   # 30 seconds unless `timeout` says otherwise</code></pre>
-<p>A page names the script and may give one key (<code>[fact.script](latest main) ...</code>), which replaces <code>{key}</code> in the arguments. The key is one word of letters, digits and <code>_ . / : @ = + -</code>, and it
+<p>A page names the script and may give one key (a record with <code>kind: script</code> and <code>source: latest main</code>), which replaces <code>{key}</code> in the arguments. The key is one word of letters, digits and <code>_ . / : @ = + -</code>, and it
 cannot start with <code>-</code>, so it cannot become a second argument or a shell command; anything else is not a fact. A page can never name a command, and a script in a nested <code>bower.yaml</code> is
 ignored. The command runs with the collection root as its working directory. A person at a terminal is shown the command by <code>--fetch</code> and asked first (<code>factcheck id=</code> shows it and asks too); an agent runs it without being asked, and the command comes back with the result. A command that exits non-zero is skipped, not a drift. Its output is kept in <code>.facts.yaml</code>, so a command that prints a secret writes it to a committed file.</p>
 <p><strong>Read the plan before you answer <code>y</code>.</strong> A script runs with your privileges, and a collection you did not write can declare one in its root <code>bower.yaml</code>.</p>

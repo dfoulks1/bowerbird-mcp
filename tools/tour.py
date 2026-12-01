@@ -10,7 +10,6 @@ The seal step is yours: Bowerbird asks YOU to review the file, and the tour neve
 """
 import argparse
 import importlib.util
-import os
 import shutil
 import subprocess
 import sys
@@ -54,7 +53,7 @@ def say(text):
 def run(*a, tty=False):
     """Show `bowerbird-mcp a...`, run it in the sandbox, return its exit code."""
     print(f"\n{CYAN}$ bowerbird-mcp {' '.join(a)}{RESET}")
-    r = subprocess.run(CMD + list(a), cwd=DIR, stdin=None if tty else subprocess.DEVNULL, text=True,
+    r = subprocess.run(CMD + list(a), check=False, cwd=DIR, stdin=None if tty else subprocess.DEVNULL, text=True,
                        stdout=None if tty else subprocess.PIPE, stderr=subprocess.STDOUT)
     if not tty:
         print(r.stdout.rstrip())
