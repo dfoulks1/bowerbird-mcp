@@ -8,8 +8,8 @@
 - {file: formats.md, sha256: e6dcf25f501a445b0e87c417bb394bee08b15e3a70334e435b17c459c7e99d62, by: 'human:dfoulks', at: '2026-11-24T00:25:45Z', bowerbird: 2.3.0}
 - {file: getting-started.md, sha256: 4695b9d58b24f3400ba98ce0d9cb6b35a85fccb4d180ae06297a749d9dad871d, by: 'human:dfoulks', at: '2026-11-24T00:25:53Z', bowerbird: 2.3.0}
 - {file: index.md, sha256: a88dc951e2dda480da23bcacc3c4e3f93ec7986d060c32fcceec8a57e54a8d39, by: 'human:dfoulks', at: '2026-11-24T00:26:41Z', bowerbird: 2.3.0}
-- {file: releasing.md, sha256: 0f0318b5b596e2cbf247206e3be083e5c5eb2ab78dd0e2269f46c5e64e9d6017, by: 'human:dfoulks', at: '2026-11-24T00:39:28Z', bowerbird: 2.3.0}
-- {file: sealing.md, sha256: da1cacf0f70ea325985f834cde65df4bb487feb8a3bca9b9c8910e176804e4a0, by: 'human:dfoulks', at: '2026-11-30T20:48:24Z', bowerbird: 2.3.2}
+- {file: releasing.md, sha256: 843680df9b5e493e49eabf5778a2f64767f168c80eeee0e35e511be53ca529ba, by: 'human:dfoulks', at: '2026-12-01T12:59:28Z', bowerbird: 2.3.3}
+- {file: sealing.md, sha256: 006617645752a266cf4ef2c42de131e230099d5ad8eabf2e17a9e30e66a674ce, by: 'human:dfoulks', at: '2026-12-01T12:59:33Z', bowerbird: 2.3.3}
 - {file: serve.md, sha256: 9ed174b639c800a1f274c9cb3184f6deeb9298c6844dad35103c9786ff05ca62, by: 'human:dfoulks', at: '2026-11-30T15:11:28Z', bowerbird: 2.3.1}
-- {file: tools.md, sha256: 00863f8851610d7a90755c478b1383faa5e719b6b08aadc3bd911d3fa658f7ae, by: 'generator:docs_tools.py', at: '2026-11-30T20:50:35Z', bowerbird: 2.3.2, derived: docs_tools.py}
+- {file: tools.md, sha256: 823ebcb68536f6045d0526cc0f9576a9324bb5625e35a4a03989fd7d0dfb80ce, by: 'generator:docs_tools.py', at: '2026-12-01T12:57:22Z', bowerbird: 2.3.3, derived: docs_tools.py}
 - {file: troubleshooting.md, sha256: 9ec62c2d782abe21ea43838b7c47d075318d103f5766190ffd832283b2bfee99, by: 'human:dfoulks', at: '2026-11-30T20:48:31Z', bowerbird: 2.3.2}

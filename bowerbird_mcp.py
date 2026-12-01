@@ -639,7 +639,7 @@ def user_id() -> str:
     return envvar("USER") or str(CFG.get("user") or "")
 
 
-VERSION = "2.3.2"  # keep equal to `version` in pyproject.toml (a test checks)
+VERSION = "2.3.3"  # keep equal to `version` in pyproject.toml (a test checks)
 OKF_VERSION = "0.2"
 RESERVED = ("index.md", "log.md")  # §3.1
 ARCHIVE = "archive"  # archive/: a collection within the collection, read-only, set apart from the live one
@@ -3338,7 +3338,8 @@ def locked(p) -> bool:
     p = Path(p)
     if seal_mod() is None or not p.is_file() or (text := read(p)) is None:
         return False
-    return seal_mod().locked(reviews({}, os.path.relpath(p, ROOT), text, ledger_by_file())[1])
+    es, valid = reviews({}, os.path.relpath(p, ROOT), text, ledger_by_file())
+    return seal_mod().locked(valid) or bool(es and es[-1].get("lock"))  # fail closed: a changed file stays locked until a person seals it again without lock
 
 
 def quorum_gap(key: str, valid: list):
@@ -3801,7 +3802,7 @@ async def seal(file: str = "", by: str = "", promote: bool = False, decision: st
     no human review), short_of_quorum (fewer different people than seal.quorum), stale_signature (edited since), claims_accepted (says accepted, no review) and orphan_signature
     (a warning); since=<git ref> limits it to files changed since its merge base with HEAD. Run it in a pre-commit
     hook and in CI; `seal.exempt` and `seal.exempt_status` in bower.yaml say what it leaves out. lock=true (a person's seal; needs the add-on, not the setting) locks the file: while this version
-    holds, every write refuses it, so an accepted ADR is amended or superseded, not edited. Only a person's new seal without lock lifts it; status=draft|stable|deprecated sets an okf concept's or a note's status with a person's seal (promote=true is status=stable on a draft); hooks/lock_guard.py stops an agent's Edit and Write too."""
+    holds, every write refuses it, so an accepted ADR is amended or superseded, not edited. Only a person's new seal without lock lifts it; status=draft|stable|deprecated sets an okf concept's or a note's status with a person's seal (promote=true is status=stable on a draft); hooks/lock_guard.py stops an agent's Edit, Write and Bash writes to it too (best effort for Bash)."""
     if check:
         return signatures(since)
     comment = " ".join(comment.split())

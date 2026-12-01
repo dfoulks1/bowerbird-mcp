@@ -2062,6 +2062,12 @@ try:
     assert lock_guard.is_locked(sk, sk / "a.md")  # the Claude Code hook reads the same ledger
     (sk / "a.md").write_text("# A\n\nsneaky edit\n")  # a write that went round the tools (sed, git): the check refuses it
     assert [f["kind"] for f in bb.signatures("")["findings"] if f["file"] == "a.md"] == ["locked_file_changed"]
+    assert bb.locked(sk / "a.md") and lock_guard.is_locked(sk, sk / "a.md")  # fails closed: the changed file stays locked
+    assert "locked" in raises(bb.write, sk / "a.md", "# A\n\nmore\n")
+    for cmd in ("sed -i s/A/B/ a.md", "echo x >> a.md", f"rm {sk}/a.md", "cd sub && tee ../a.md", "python3 -c 'open(\"a.md\",\"w\")'", "git checkout -- a.md"):  # the Bash hook: names a locked file and writes
+        assert lock_guard.bash_hits(sk, cmd) == ["a.md"], cmd
+    for cmd in ("cat a.md", "grep A a.md 2>/dev/null", "echo hi > other.md", "git pull", "git diff a.md", "sed -n 1p a.md >/dev/null"):  # a read, or another file
+        assert lock_guard.bash_hits(sk, cmd) == [], cmd
     (sk / "a.md").write_text("# A\n\nbody, edited\n")
     human("cy")  # the person lifts it
     assert not bb.locked(sk / "a.md") and not lock_guard.is_locked(sk, sk / "a.md") and bb.page_state("a.md")["seal"]["locked"] is False

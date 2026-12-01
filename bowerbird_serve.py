@@ -596,7 +596,7 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
         except (ValueError, OSError):
             return ""
         extra = ""  # what a person can rule on depends on what the file is: an okf concept has a status, a decision record an outcome, anything else (a note, a script) nothing
-        if okf or (bb.fmt_of(_p) == "markdown" and d.get("type") != "adr"):
+        if okf or (bb.fmt_of(_p) in ("markdown", "okf") and d.get("type") != "adr"):  # okf with records: files is okf=False here but still has a status
             cur = d.get("status") or "stable"
             extra = ('<label>status <small>(written into the concept)</small><select name=status>' + f'<option value="">keep ({esc(cur)})'
                      + "".join(f"<option>{x}" for x in bb.STATUSES if x != cur) + '</select></label>')

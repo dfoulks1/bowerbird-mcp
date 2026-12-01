@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.3 (unreleased)
+
+### Added
+- **`hooks/lock_guard.py` guards `Bash`.** A command that names a locked file and looks like a write (`sed -i`, a `>` redirect, `tee`, `mv`, `cp`, `rm`, an editor, `python -c`, a `git` command that rewrites the tree) is refused with the way out. Add `Bash` to the hook's matcher: `Edit|Write|MultiEdit|Bash`. Best effort: it reads the command text, so a script, a variable or a bare `git checkout .` gets past it; `seal check` and a read-only mount are what hold. What it does and does not see is in `sealing.md`.
+
+### Fixed
+- **A lock let go after the first change.** `locked()` and `hooks/lock_guard.py` counted a locking seal only while the file's hash matched, so one edit made around the tools (sed, git, an editor) unlocked the file and every later write passed. The newest ledger line now decides: a file stays locked, changed or not, until a person seals it again without `lock`. `seal check` still reports `locked_file_changed`.
+- **`serve`'s Seal dialog had no status select for an OKF concept in `okf: {records: files}` mode.**
+
 ## 2.3.2 (unreleased)
 
 ### Changed

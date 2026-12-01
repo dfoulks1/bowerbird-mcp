@@ -93,17 +93,34 @@ A seal says a person looked. A **locking seal** says nobody changes this version
 bowerbird-mcp ratify docs/adr/0001-queue.md --attest decision=accepted --lock
 ```
 
-It needs a person's seal (a machine's cannot lock; the add-on ships in the wheel, and the `extensions` setting is not needed; the prompt says it will lock). The ledger line carries `lock: true`. While the file still matches the sealed bytes:
+It needs a person's seal (a machine's cannot lock; the add-on ships in the wheel, and the `extensions` setting is not needed; the prompt says it will lock). The ledger line carries `lock: true`. The lock holds until a person seals the file again without `--lock`, **even if the file has been changed since**: a change made around the tools (an editor, `sed`, git) does not unlock it.
 
 - **Bowerbird refuses every write to it** (`new`, `fact`, `move` and the rest).
 - **`seal check` fails with `locked_file_changed`** if it was changed anyway, by an editor, `sed` or git. Run it in pre-commit and CI: that is the check that holds, whoever or whatever made the change.
-- **Claude Code** can be stopped before it writes: `hooks/lock_guard.py` blocks `Edit` and `Write` on a locked file. In `.claude/settings.json`:
+- **Claude Code** can be stopped before it writes: `hooks/lock_guard.py` blocks `Edit`, `Write` and `MultiEdit` on a locked file, and a `Bash` command that would change one. In `.claude/settings.json` (or `.claude/settings.local.json`):
   ```json
-  {"hooks": {"PreToolUse": [{"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": "python3 hooks/lock_guard.py"}]}]}}
+  {"hooks": {"PreToolUse": [{"matcher": "Edit|Write|MultiEdit|Bash", "hooks": [{"type": "command", "command": "python3 hooks/lock_guard.py"}]}]}}
   ```
+  The hook exits 2 and tells the agent why and what to do instead (write a new record, or ask the owner). It reads only the ledgers (`.waxseals.yaml` under the project).
 - **Lifting it is a person's act:** seal the file again without `--lock`. Otherwise restore it (`git checkout -- <file>`) and amend or supersede.
 
-Limits. The hook cannot see a shell command that edits the file; `seal check` catches that at commit. The lock lives in the ledger, so a change that edits both the file and its ledger line passes `seal check` and shows only in the diff: review changes to `.waxseals.yaml`. A lock holds one version; the file is also sealed like any other.
+### What the Bash hook refuses
+
+A `Bash` command is refused when **both** hold:
+
+1. It names a locked file: by a path (relative to the project or to the working folder, or absolute) or by the bare file name.
+2. It looks like a write: `sed -i`, `perl -i`, a `>` or `>>` redirect (`2>&1` and `>/dev/null` do not count), `tee`, `mv`, `cp`, `rm`, `truncate`, `dd`, `install`, `rsync`, `patch`, `shred`, an editor (`vi`, `vim`, `nano`, `emacs`, `ed`, `ex`), an interpreter run with `-c` or `-e` (`python3 -c`, `node -e`, `ruby -e`, `perl -e`), or a `git` command that rewrites the working tree (`checkout`, `restore`, `reset`, `stash`, `apply`, `am`, `merge`, `rebase`, `revert`, `cherry-pick`, `clean`, `rm`, `mv`, `pull`).
+
+Reading passes: `cat`, `grep`, `less`, `head`, `git diff`, `git log`. When in doubt it refuses, so `cp locked.md /tmp/` is refused too (read it, or ask the owner). Restoring a changed locked file with `git checkout -- <file>` is the owner's act in a terminal, not the agent's.
+
+### Limits
+
+- **The Bash hook reads the command text.** It does not see a script that edits the file (`python3 fix.py`, `make`), a shell variable or glob that expands to the name (`sed -i s/a/b/ $F`, `*.md`), or a command that names no file (`git checkout .`, `git reset --hard`, `git stash`). Treat it as a guard against the common slip, not a wall.
+- **The hook only runs where it is installed.** A project's settings, the project the agent works in, and an agent that is not Claude Code are each outside it.
+- **`seal check` is the check that holds.** It reports `locked_file_changed` for a change made any other way. Run it in pre-commit and CI, and require the CI check on `main`.
+- **A real wall is the operating system.** Mount the locked folders read-only for the agent (a container bind mount, Claude Code's sandbox), or `chattr +i` them. Nothing a tool does stops a process that runs as you.
+- **The ledger is a plain file.** The lock lives in `.waxseals.yaml`, so a change that edits both the file and its ledger line passes `seal check` and shows only in the diff: review changes to `.waxseals.yaml` (CODEOWNERS is a good fit). The hook does not guard the ledger.
+- A lock holds one version; the file is also sealed like any other.
 
 ## Decisions
 
