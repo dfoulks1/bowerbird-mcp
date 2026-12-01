@@ -101,7 +101,7 @@ const heads=$$('main h2[id],main h3[id]'), tl=new Map($$('aside a[href^="#"]').m
 if(heads.length&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){$$('aside .act').forEach(x=>x.classList.remove('act'));const a=tl.get(en.target.id);if(a)a.parentElement.classList.add('act')}}),{rootMargin:'-10% 0px -80% 0px'});heads.forEach(h=>io.observe(h))}
 const c=$('nav a.cur'); if(c)c.scrollIntoView({block:'center'});
 window.tabs=(b,id)=>{$$('[id^=t-]').forEach(e=>e.hidden=e.id!=='t-'+id);$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b))};
-const pickCard=n=>{$$('.fact-card').forEach(c=>c.classList.toggle('sel',c.dataset.n===n));$$('a.fact-badge').forEach(b=>b.classList.toggle('sel',b.id==='fact-ref-'+n))};const fh=()=>{const go=t=>{window.tabs($('.tabs button[data-t='+t+']'),t);const e=$(location.hash);if(e)e.scrollIntoView()};const m=/^#fact-(ref-)?(\d+)$/.exec(location.hash);if(!m)return;pickCard(m[2]);if(!m[1]&&$('#t-facts'))go('facts');else if(m[1]){const e=$(location.hash);if(e)e.scrollIntoView({block:'center'})}};$$('.fact-card').forEach(c=>{const pick=e=>{if(e.target.closest('a'))return;const h='#fact-ref-'+c.dataset.n;if(location.hash===h)fh();else location.hash=h};c.addEventListener('click',pick);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}})});addEventListener('hashchange',fh);fh();
+const pickCard=n=>{$$('.fact-card').forEach(c=>c.classList.toggle('sel',c.dataset.n===n));$$('a.fact-badge').forEach(b=>b.classList.toggle('sel',b.id==='fact-ref-'+n))};const fh=()=>{const go=t=>{window.tabs($('.tabs button[data-t='+t+']'),t);const e=$(location.hash);if(e)e.scrollIntoView()};const m=/^#fact-(ref-)?(\d+)$/.exec(location.hash);if(!m)return;pickCard(m[2]);if(!m[1]&&$('#t-facts'))go('facts');else if(m[1]){const e=$(location.hash);if(e)e.scrollIntoView({block:'center'})}};$$('.fact-card').forEach(c=>{const pick=e=>{if(e.target.closest('a,form'))return;const h='#fact-ref-'+c.dataset.n;if(location.hash===h)fh();else location.hash=h};c.addEventListener('click',pick);c.addEventListener('keydown',e=>{if(e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(e)}})});addEventListener('hashchange',fh);fh();
 })();
 """
 
@@ -643,6 +643,27 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                 bb.ATTEST = ""
         return f"sealed as human:{rid}"
 
+    def fact_plan(file, fid=""):
+        """[(path, block, kind, what a check would do)] for one fact (fid), or every fact of file."""
+        F, declared = bb.facts_mod(), (bb.CFG.get("facts") or {}).get("mcp", {})
+        return [(p, b, F.FACT_TYPES[b.kind], F.FACT_TYPES[b.kind].plan(b, declared, p) if F.FACT_TYPES[b.kind].plan else f"check {b.source}")
+                for p, b in bb.fact_blocks(file) if not fid or b.id == fid]
+
+    def fact_btn(rel, e):
+        """A fact card's Check: a file or page of this collection is read at once; a fetch, a call or a command is shown first."""
+        ft = bb.facts_mod().FACT_TYPES.get(e["kind"])
+        if ft is None or ft.person:
+            return ""
+        if ft.local:
+            return "<div>" + post("/_factcheck", hidden({"file": rel, "id": e["id"], "run": 1}), "Check this fact") + "</div>"
+        return f'<div><a href="/_factcheck?f={uq(rel)}&id={uq(str(e["id"]))}">Check this fact…</a></div>'
+
+    def fact_menu(rel, entries):
+        F = bb.facts_mod()
+        if all(F.FACT_TYPES[e["kind"]].local for e in entries if e["kind"] in F.FACT_TYPES):
+            return post("/_factcheck", hidden({"file": rel, "run": 1}), "Check facts")
+        return f'<a href="/_factcheck?f={uq(rel)}">Check facts…</a>'
+
     def go(h, where):
         h.send_response(303)
         h.send_header("Location", where)
@@ -721,6 +742,24 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                     gone = [x.relative_to(bb.arch()).as_posix() for x in sorted(bb.arch().rglob("*.md")) if x.name not in bb.RESERVED]
                     gone = "<p>Archived:</p><ul>" + "".join(f"<li><code>{esc(x)}</code>" for x in gone) + "</ul>" if gone else "<p>Nothing is archived.</p>"
                 return self.send_bytes(page(name, left, f"<h1>{name}</h1><p>{esc(' '.join((bb.REG[name].__doc__ or '').split()))}</p>{gone}" + tool_form(name, {k: v[0] for k, v in qs.items()})))
+            if path == "/_factcheck":
+                key, fid = one("file") or one("f"), one("id")
+                plan = fact_plan(key, fid)
+                if not plan:
+                    raise ValueError(f"no fact blocks in {key} | fix: add one with `fact`")
+                back = f'<p><a href="{href(key)}">Back to {esc(key)}</a></p>'
+                if form is None or "run" not in form:  # a link only shows what a check would do; the button runs it
+                    lines = "".join(f"<li>line {b.line}: {esc(what)}</li>" for _p, b, _ft, what in plan if not _ft.person)
+                    return self.send_bytes(page("Check facts", left, f"<h1>Check facts</h1><p>{esc(key)}: this will</p><ul>{lines}</ul>"
+                                                + post("/_factcheck", hidden({"file": key, "id": fid, "run": 1}), "Run these", True) + back))
+                declared = (bb.CFG.get("facts") or {}).get("mcp", {})
+                with LOCK:
+                    rows = [bb.fact_run(p, b, declared) if not ft.person else {"line": b.line, "kind": b.kind, "source": b.source, "status": "skipped", "method": "a person confirms a manual fact at a terminal"}
+                            for p, b, ft, _w in plan]
+                bad = sum(r["status"] == "drifted" for r in rows)
+                tr = "".join(f'<tr><td>{r["line"]}</td><td>{esc(r["kind"])}</td><td><code>{esc(r["source"])}</code></td><td><span class=fact-badge data-state="{esc(r["status"])}">{esc(r["status"])}</span></td><td>{esc(r["method"])}</td></tr>' for r in rows)
+                note = ("<p class=err>Drifted: reviews made before now no longer hold. Correct the claim, then seal again.</p>" if bad else "<p>No drift.</p>")
+                return self.send_bytes(page("Check facts", left, f"<h1>Checked {len(rows)} fact(s)</h1>{note}<table><tr><th>line<th>kind<th>source<th>state<th>how</tr>{tr}</table>" + back))
             if path == "/_lint":
                 return self.send_bytes(page("Lint", left, lint_body(one("f"))))
             if path == "/_tags":
@@ -928,7 +967,7 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                 if fact_entries or tags:  # the page's facts and tags are tabs beside the page's own links
                     btn = lambda t, label, on="": f'<button data-t={t}{" class=on" if on else ""} onclick="tabs(this,\'{t}\')">{label}</button>'
                     right = (f'<div class=tabs>{btn("pg", "Page", 1)}' + (btn("facts", f"Facts ({len(fact_entries)})") if fact_entries else "") + (btn("tags", "Tags") if tags else "") + "</div>"
-                             f'<div id=t-pg>{right}</div>' + (f'<div id=t-facts hidden>{F.bibliography(fact_entries)}</div>' if fact_entries else "") + (f'<div id=t-tags hidden>{tags}</div>' if tags else ""))
+                             f'<div id=t-pg>{right}</div>' + (f'<div id=t-facts hidden>{F.bibliography(fact_entries, lambda e: fact_btn(rel, e))}</div>' if fact_entries else "") + (f'<div id=t-tags hidden>{tags}</div>' if tags else ""))
                 tf, tb = tfile(rel)
                 made = d["state"] == "derived"  # built from the code: nothing for a person to seal
                 seal_btn = "" if made else '<button onclick="document.getElementById(\'sealdlg\').showModal()">Seal…</button>'
@@ -938,9 +977,9 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                            f'<a href="/_tool/unarchive?path={uq(ap)}">Unarchive</a>{seal_btn}</div></details></div>')
                 else:
                     bar = (f'<div class=bar><a href="/_edit?f={uq(rel)}" title="edit" aria-label="edit">✎</a>'
-                           f'<details class=menu><summary title="move, archive, delete, seal" aria-label="more">⚙</summary><div>'
+                           f'<details class=menu><summary title="move, archive, delete, check facts, seal" aria-label="more">⚙</summary><div>'
                            f'<a href="/_tool/move?file={uq(tf)}&bundle={uq(tb)}">Move</a><a href="/_tool/archive?file={uq(tf)}&bundle={uq(tb)}">Archive</a>'
-                           f'<a href="/_delete?f={uq(rel)}">Delete</a>{seal_btn}</div></details></div>')
+                           f'<a href="/_delete?f={uq(rel)}">Delete</a>{fact_menu(rel, fact_entries) if fact_entries else ""}{seal_btn}</div></details></div>')
                 return self.send_bytes(page(d["title"], nav(docs, rel), head + htm + ("" if made else seal_dialog(rel)), bar + right, rel))
             if not rel:  # no root index.md: the shell, with nothing in the reading or details panes
                 return self.send_bytes(page(ROOT.name, nav(docs, ""), "<p><small>Pick a file from the tree, or search.</small></p>"))

@@ -1597,6 +1597,9 @@ else:
     fpg_ = hit("GET", "/facts.md")[1]
     assert 'class="fact-badge" data-state="unchecked" href="#fact-1"' in fpg_ and "Facts (2)" in fpg_ and 'id=t-facts' in fpg_ and 'id="fact-2"' in fpg_ and "not yet checked" in fpg_
     assert "[fact." not in fpg_.split("<aside>")[0].split("<main>")[1] and "Facts (" not in pg  # no tag shows, and no tab on a page with no facts
+    assert "Check this fact…" in fpg_ and "Check facts…" in fpg_  # a url fact is shown its plan first (it would fetch); the page menu says the same
+    assert "fetch https://x.test/b" in hit("GET", "/_factcheck?f=facts.md")[1] and hit("GET", "/_factcheck?f=a.md")[0] == 400  # a page with no facts refuses
+    assert hit("POST", "/_factcheck", {"file": "facts.md", "run": 1})[0] == 403  # a check runs only from a button (token)
     st_, js_, _ = hit("GET", "/_api/status?f=facts.md")  # the same as data, for a tool that draws its own badges
     api = json.loads(js_)
     assert st_ == 200 and api["file"] == "facts.md" and api["seal"]["state"] == "unsealed" and [f["kind"] for f in api["facts"]] == ["url", "until"]

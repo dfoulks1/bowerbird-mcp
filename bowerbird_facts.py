@@ -455,8 +455,9 @@ def meta_html(m: dict) -> str:
     return f'<small class="fact-meta">{html.escape(" · ".join(map(str, bits)))}</small>{note}<br>' if bits or note else ""
 
 
-def bibliography(entries: list) -> str:
-    """The page's facts as an HTML list, one entry per block, each with the id its badge links to: kind, source, state, the line, the claim."""
+def bibliography(entries: list, extra=None) -> str:
+    """The page's facts as an HTML list, one entry per block, each with the id its badge links to: kind, source, state, the line, the claim.
+    extra(entry) is HTML for the card's foot (serve puts its Check button there)."""
     if not entries:
         return ""
     items = []
@@ -465,7 +466,7 @@ def bibliography(entries: list) -> str:
         claim = html.escape(" ".join(e["claim"].split())[:220])
         items.append(f'<li id="fact-{e["n"]}" class="fact-card" data-n="{e["n"]}" tabindex="0"><span class="fact-kind">{html.escape(e["kind"])}</span>{" #" + e["id"] if str(e["id"]).isdigit() else ""} {src}<br>'
                      f'<span class="fact-badge" data-state="{e["status"]}">{html.escape(e["label"])}</span> <small>line {e["line"]}{" · due for a check" if e.get("due") else ""} · <a class="fact-back" href="#fact-ref-{e["n"]}">↩ jump to it in the text</a></small><br>'
-                     f'{meta_html(e.get("meta") or {})}<q>{claim}</q></li>')
+                     f'{meta_html(e.get("meta") or {})}<q>{claim}</q>{extra(e) if extra else ""}</li>')
     return f'<section class="fact-bib" id="facts"><h2>Facts</h2><ol>{"".join(items)}</ol></section>'
 
 
