@@ -41,7 +41,7 @@ facts:
   scripts:
     newtag: {cmd: [git, describe, --tags, --abbrev=0, main]}
 
-# false removes the passages and reindex tools.
+# false removes the passages tool.
 # passages: true
 
 # What the folder holds. okf: OKF bundles. adr: ADR and MADR decision records (every markdown file is one, except
@@ -50,7 +50,7 @@ facts:
 # SKOS thesauri as Turtle, RDF/XML, JSON-LD or N-Triples (*.ttl, *.rdf, *.jsonld, *.nt, *.n3; needs `pip install
 # rdflib`), one passage per concept. asciidoc: AsciiDoc (*.adoc, *.asciidoc), one passage per section. seal-only: any
 # text files (all but `seal.exempt`), nothing indexed or searched. No frontmatter is needed outside okf. Then a
-# server offers a few tools: skos and asciidoc passages, reindex and seal; markdown adds get, search, dirs, links, init
+# server offers a few tools: skos and asciidoc passages and seal; markdown adds get, search, dirs, links, init
 # and config; adr adds move; seal-only just seal. A hit is unverified until a human seals it.
 format: seal-only
 
@@ -72,7 +72,7 @@ format: seal-only
 # The passage index: one SQLite file (a cache; safe to delete). "" keeps it in memory.
 # index: .bowerbird/index.db
 
-# auto: passages keeps the index current. manual: only `reindex` does (a hook, say) and passages just reads.
+# auto: passages keeps the index current. manual: only `passages --index` does (a hook, say) and passages just reads.
 # build: auto
 
 # The folders that carry their own bower.yaml, each its own collection. They keep their own format, seal, about,

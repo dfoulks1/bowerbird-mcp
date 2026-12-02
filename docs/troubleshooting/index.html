@@ -272,7 +272,7 @@
           </nav>
         
         <article><h1 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-30T20:48:31Z</p>
+<p class="seal-badge" data-state="edited">AI Generated, edited since its last human review</p>
 
 <h2 id="names">Names<a class="headerlink" href="#names" title="Link to this section">#</a></h2>
 <ul>
@@ -295,7 +295,7 @@
 <h2 id="settings">Settings<a class="headerlink" href="#settings" title="Link to this section">#</a></h2>
 <ul>
 <li><strong><code>create holds=adr</code> did not change the format.</strong> <code>holds</code> only applies when there is no <code>bower.yaml</code> yet. On an existing
-  collection, edit the <code>format:</code> line in <code>bower.yaml</code> and run <code>bowerbird-mcp reindex</code>.</li>
+  collection, edit the <code>format:</code> line in <code>bower.yaml</code> and run <code>bowerbird-mcp passages --reindex</code>.</li>
 <li><strong><code>seal takes exempt and exempt_status (lists of strings), extensions (true or false), quorum and count (true or false)</code>.</strong> <code>seal.require</code> is gone. Every file is
   checked, so <code>bower.yaml</code> lists only the ones to leave out: <code>seal: {exempt: ["src/gen_*.py"]}</code>. <code>extensions</code>, <code>quorum</code> and <code>count</code> belong to the
   <a href="../sealing/#several-signers-and-a-quorum-the-seal-extensions-add-on">seal extensions</a>; a <code>quorum</code> above 1, or <code>count: true</code>, needs <code>extensions: true</code>.</li>

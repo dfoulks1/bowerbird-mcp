@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A guided tour of Bowerbird. Stdlib only. It works in a throwaway folder and deletes it at the end.
 
-    tools/tour.py            uses `bowerbird-mcp` on PATH, else `uvx bowerbird-mcp`
+    tools/tour.py            uses `uvx bowerbird-mcp`: always the latest release, whatever is installed
+    tools/tour.py --path     uses the `bowerbird-mcp` on PATH instead
     tools/tour.py --local    uses this checkout (needs mcp and pyyaml importable)
     tools/tour.py --auto     no pauses, no seal step: a smoke test (also what CI would run)
 
@@ -10,6 +11,7 @@ The seal step is yours: Bowerbird asks YOU to review the file, and the tour neve
 """
 import argparse
 import importlib.util
+import re
 import shutil
 import subprocess
 import sys
@@ -20,15 +22,21 @@ ROOT = Path(__file__).resolve().parent.parent
 BOLD, DIM, CYAN, RESET = ("\033[1m", "\033[2m", "\033[36m", "\033[0m") if sys.stdout.isatty() else ("",) * 4
 args = argparse.ArgumentParser(description=__doc__.split("\n")[0])
 args.add_argument("--local", action="store_true")
+args.add_argument("--path", action="store_true")
 args.add_argument("--auto", action="store_true")
 OPT = args.parse_args()
 AUTO = OPT.auto or not sys.stdin.isatty()
 if OPT.local:
     CMD = [sys.executable, str(ROOT / "bowerbird_mcp.py")]
-elif shutil.which("bowerbird-mcp"):
+elif OPT.path and shutil.which("bowerbird-mcp"):
     CMD = ["bowerbird-mcp"]
 else:
-    CMD = ["uvx", "bowerbird-mcp"]
+    CMD = ["uvx", "bowerbird-mcp"]  # a new user's way in: the latest release, and an old copy on PATH cannot get in the way
+_v = subprocess.run([*CMD, "--version"], check=False, capture_output=True, text=True).stdout.strip()
+print(f"Using {_v or ' '.join(CMD)}")
+_n = re.search(r"(\d+)\.(\d+)", _v)
+if _n and (int(_n[1]), int(_n[2])) < (2, 3):
+    sys.exit("error: this tour needs bowerbird-mcp 2.3 or later | fix: run it without --path (it uses uvx), or `uv tool upgrade bowerbird-mcp`")
 DIR = Path(tempfile.mkdtemp(prefix="bowerbird-tour-"))
 
 

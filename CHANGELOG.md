@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.3.5 (unreleased)
+
+### Changed
+- **`reindex` is gone; `passages` builds its own index.** `passages --index` builds or refreshes it (only changed files are read), `--reindex` starts over, `--index-info` reports it, `--drop-index` deletes it (MCP: `index`, `reindex`, `index_info`, `drop_index`). Hooks that ran `bowerbird-mcp reindex` run `bowerbird-mcp passages --index`. With no query and none of these, `passages` still says the query is empty.
+
+### Fixed
+- **`serve` was slow, and got slower with every page.** Each page view resolved every link of every page against the filesystem to find its backlinks (about 80,000 calls on 2,000 pages). The map is now built once per scan, from plain strings. A page view on 2,000 pages: 9.5 s to 0.1 s.
+
+### Added
+- **SKOS links across files, so `hubs` works for a thesaurus split over several files.** A concept one file points at (`broader`, `narrower`, `related`, a mapping, `inScheme`) that another file defines counts as a link to that file (`links`, and the hub boost in `passages`). The index version is now 3, so the first run after upgrading rebuilds it.
+- **Status badges for any site: `bowerbird-mcp badge FILE`.** Drawn now from the ledger and the facts file, never saved (nothing to go stale): `-O svg|html|json`, `--kind seal|reviewers|facts`, `--style flat|pill|wax` (a round wax seal). The HTML is the markup the MkDocs hook and `serve` use (`seal-badge`, `fact-badge`, `data-state`); the SVG carries the file's sha256. A machine's seal reads "machine checked", never "human reviewed". Works for Markdown, AsciiDoc and SKOS. A command, not an MCP tool (no tool-list cost). New module `bowerbird_badge.py`; `page_state` takes an optional ledger.
+- **`scrape` takes a file's seals off** (`bowerbird-mcp scrape FILE [--by human:ID] --apply`), so nobody edits `.waxseals.yaml` by hand. A person's command like `okf`: a terminal only, previews until `--apply`, not an MCP tool. It also clears an OKF concept's `verified` list, leaves `derived` marks alone, and lifts a lock when the locking seal goes.
+- **MCP prompts a person can pick:** `answer`, `review_decision` and `check_facts` (beside `rules`). `review_decision` never seals or accepts for a person. Each is offered only with the tools it names.
+- **A page index for `serve`.** `serve --index` (or `serve start --index`) builds `.bower/pages.json`, `--reindex` starts over. It holds each page and the pages it links to (so the backlink map needs no re-reading), and a start reads only files whose size or modified time changed (first request on 2,000 pages: 5 s to 0.24 s); a change to a ledger, `.facts.yaml`, `bower.yaml` or the version drops it. `build: auto` keeps it current; `build: manual` only `--index` writes it. Like the search index it is local, per checkout and ignored by git (`.bower/` ignores itself); delete it any time.
+
 ## 2.3.4 (unreleased)
 
 ### Changed

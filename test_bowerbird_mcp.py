@@ -907,42 +907,42 @@ for mode, mod in (("sqlite-vec", "sqlite_vec"), ("hnsw", "hnswlib")):
     bb.OPTS["vector_index"] = mode
     assert [(h["file"], h["match"]) for h in bb.passages("reverse")["hits"]] == want, mode
     assert [(h["file"], h["match"]) for h in bb.passages("reverse", dir="nope")["hits"]] == [], mode
-    bb.reindex()
+    bb.passages(index=True)
 bb.OPTS |= {"vector_index": "scan", "semantic_model": "fake", "min_similarity": 0.5}
 bb.OPTS["semantic"] = False
 assert bb.passages("reverse")["gap"]
-# reindex builds the one file at the chosen path; build: manual makes passages read it and nothing else.
+# passages --index builds the one file at the chosen path; build: manual makes passages read it and nothing else.
 default = {x: bb.OPTS[x] for x in ("index", "build", "min_similarity", "semantic_model")}
 idx = Path(tempfile.mkdtemp()) / "x" / "my.db"
 bb.OPTS["index"] = str(idx)
-out = bb.reindex()
+out = bb.passages(index=True)
 assert idx.is_file() and out["passages"] > 0 and out["vectors"] == 0 and out["path"] == str(idx) and not out["semantic"], out
 bb.OPTS["build"] = "manual"
 (rk / "late.md").write_text("---\ntype: Note\ndescription: x\n---\nThe zorblax arrived late.\n")
-assert bb.passages("zorblax")["gap"]  # manual: the new file is not read until reindex
-assert bb.reindex()["passages"] == out["passages"] + 1 and [h["file"] for h in bb.passages("zorblax")["hits"]] == ["late.md"]
+assert bb.passages("zorblax")["gap"]  # manual: the new file is not read until passages --index
+assert bb.passages(index=True)["passages"] == out["passages"] + 1 and [h["file"] for h in bb.passages("zorblax")["hits"]] == ["late.md"]
 bb.OPTS["index"] = str(idx.parent / "missing.db")
-assert "reindex" in raises(bb.passages, "zorblax")
+assert "passages --index" in raises(bb.passages, "zorblax")
 bb.OPTS |= {"index": str(idx), "build": "auto"}
-assert bb.reindex(full=True)["passages"] == out["passages"] + 1
-code, text = cli("reindex", "format=text")
+assert bb.passages(reindex=True)["passages"] == out["passages"] + 1
+code, text = cli("passages", "--index", "format=text")
 assert code == 0 and "passages" in text, (code, text)
-# reindex info and drop: manage the file from the tool.
+# index_info and drop_index: manage the file from the tool.
 bb.OPTS["index"] = str(idx)
-I = bb.reindex(info=True)
+I = bb.passages(index_info=True)
 assert I["exists"] and I["files"] > 0 and I["behind"] == 0 and I["bytes"] > 0 and I["vectors"] == 0 and I["build"] == "auto", I
 (rk / "late2.md").write_text("---\ntype: Note\ndescription: x\n---\nAnother.\n")
-assert bb.reindex(info=True)["behind"] == 1 and bb.reindex(info=True)["files"] == I["files"]  # info never builds
-bb.reindex()
-assert bb.reindex(info=True)["behind"] == 0 and bb.reindex(info=True)["files"] == I["files"] + 1
-assert "pass one" in raises(bb.reindex, full=True, drop=True)
-assert bb.reindex(drop=True)["dropped"] and not idx.exists() and not bb.reindex(drop=True)["dropped"]
-assert bb.reindex(info=True)["exists"] is False and not idx.exists()
+assert bb.passages(index_info=True)["behind"] == 1 and bb.passages(index_info=True)["files"] == I["files"]  # info never builds
+bb.passages(index=True)
+assert bb.passages(index_info=True)["behind"] == 0 and bb.passages(index_info=True)["files"] == I["files"] + 1
+assert "pass one" in raises(bb.passages, reindex=True, drop_index=True)
+assert bb.passages(drop_index=True)["dropped"] and not idx.exists() and not bb.passages(drop_index=True)["dropped"]
+assert bb.passages(index_info=True)["exists"] is False and not idx.exists()
 idx.parent.mkdir(exist_ok=True); idx.write_text("not a database")
-assert bb.reindex(info=True)["usable"] is False
+assert bb.passages(index_info=True)["usable"] is False
 (rk / "late2.md").unlink()
 bb.OPTS["index"] = ""
-assert "bower.yaml" in raises(bb.reindex) and bb.passages("zorblax")["hits"]  # in memory: passages still works
+assert "bower.yaml" in raises(bb.passages, index=True) and bb.passages("zorblax")["hits"]  # in memory: passages still works
 bb.OPTS.update(default)
 (rk / "late.md").unlink()
 # roles: every tool has a home; the server offers the union of the roles asked for and enabled; the CLI has all.
@@ -1040,6 +1040,10 @@ assert bb.AGENTS_MD in (Path(bb.__file__).parent / "docs-src" / "agents.md").rea
 assert [str(r.uri) for r in asyncio.run(bb.mcp.list_resources())].count("bowerbird://agent-rules") == 1
 assert asyncio.run(bb.mcp.read_resource("bowerbird://agent-rules"))[0].content == bb.AGENTS_MD
 assert asyncio.run(bb.mcp.get_prompt("rules")).messages[0].content.text == bb.AGENTS_MD
+_pr = {p.name: [a.name for a in p.arguments or []] for p in asyncio.run(bb.mcp.list_prompts())}  # a prompt is offered with the tools it names
+assert _pr.get("answer") == ["question"] and _pr.get("review_decision") == ["file"] and _pr.get("check_facts") == ["file"], _pr
+_rv = asyncio.run(bb.mcp.get_prompt("review_decision", {"file": "adr/1.md"})).messages[0].content.text
+assert "adr/1.md" in _rv and "never accept, seal or ratify" in _rv and "by=human:<id>" in _rv  # it never seals for a person
 bb.ROOT = gr
 # given values fill it in; markdown and skos start no bundle; nothing is overwritten.
 md = Path(tempfile.mkdtemp()).resolve()
@@ -1123,7 +1127,7 @@ subprocess.run(["git", "init", "-q", str(gr2)], check=True)
 bb.ROOT = gr2
 assert "next" in create(apply=True)  # a git work tree: there is a diff to review
 bb.ROOT = rk
-# format: markdown indexes ADRs and MADR records with no OKF frontmatter, and offers only passages and reindex.
+# format: markdown indexes ADRs and MADR records with no OKF frontmatter, and offers only passages.
 ar, was = Path(tempfile.mkdtemp()).resolve(), (bb.ROOT, dict(bb.OPTS))
 (ar / "docs/adr").mkdir(parents=True)
 (ar / "docs/adr/0001-record-decisions.md").write_text("# 1. Record architecture decisions\n\nDate: 2016-02-12\n\n## Status\n\n"
@@ -1141,7 +1145,7 @@ assert [got[f"docs/adr/000{n}-" + x + ".md"]["status"] for n, x in ((1, "record-
     == ["Accepted", "superseded by ADR-0005", "proposed"], got
 assert got["docs/adr/0001-record-decisions.md"]["type"] == "adr" and got["docs/index.md"]["type"] is None
 assert got["docs/index.md"]["status"] == "stable" and got["docs/index.md"]["tier"] == "unverified"
-assert bb.offered() == bb.MARKDOWN == {"passages", "reindex", "seal", "get", "search", "dirs", "links", "list", "status", "heatmap", "create", "config", "new", "lint", "fact", "factcheck"}
+assert bb.offered() == bb.MARKDOWN == {"passages", "seal", "get", "search", "dirs", "links", "list", "status", "heatmap", "create", "config", "new", "lint", "fact", "factcheck"}
 for f, want in (("adr", bb.MARKDOWN | {"move"}), ("skos", bb.BASE), ("asciidoc", bb.ADOC), ("seal-only", {"seal"})):  # the tiers
     bb.OPTS["format"] = f
     assert bb.offered() == want, (f, bb.offered())
@@ -1321,7 +1325,16 @@ else:
     assert h["type"] == "skos" and h["title"] == "Animals" and h["tier"] == "unverified" and h["line"] == 6, h
     assert "Broader: Animal" in h["text"] and "Related: Wolf" in h["text"] and "carnivore" in h["text"], h["text"]
     assert next(x["heading"] for x in bb.passages("animal")["hits"]).endswith("Animal")  # narrower links back to broader
-    assert bb.passages("turtle")["gap"] and bb.offered() == {"passages", "reindex", "seal"}
+    assert bb.passages("turtle")["gap"] and bb.offered() == {"passages", "seal"}
+    # a concept another file points at counts as a link to its file (the hub boost across files)
+    sx = Path(tempfile.mkdtemp()).resolve()
+    _pre = "@prefix : <http://ex.org/> .\n@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n"
+    (sx / "core.ttl").write_text(_pre + ':thing a skos:Concept ; skos:prefLabel "Thing"@en .\n:other a skos:Concept ; skos:prefLabel "Other thing"@en .\n')
+    (sx / "extra.ttl").write_text(_pre + ':gadget a skos:Concept ; skos:prefLabel "Gadget thing"@en ; skos:broader :thing .\n:widget a skos:Concept ; skos:prefLabel "Widget thing"@en ; skos:related :thing .\n')
+    bb.ROOT = sx
+    _lk = {h["file"]: h["links"] for h in bb.passages("thing", limit=20)["hits"]}
+    assert _lk == {"core.ttl": 1, "extra.ttl": 0}, _lk  # extra.ttl points into core.ttl (counted once, as for markdown: one per linking file); nothing points back
+    bb.ROOT = sr
     bb.ROOT = was[0]
     bb.OPTS.update(was[1])
 
@@ -1395,6 +1408,7 @@ bb.ROOT = saved
 _tl = {t.name: t for t in asyncio.run(bb.mcp.list_tools())}
 _cost = lambda names: sum(len(json.dumps({"name": n, "description": _tl[n].description, "inputSchema": _tl[n].inputSchema}))
                           for n in names if n in _tl) // 4
+assert _cost(_tl) < 5000, _cost(_tl)  # the budget: every tool an agent is sent, name, text and schema, stays under about 5k tokens
 _pp = (HERE / "pyproject.toml").read_text()  # semantic search (fastembed) is an add-on: not a base dependency, and an extra of its own
 assert 'dependencies = ["mcp>=1.10,<2", "pyyaml"]' in _pp and 'semantic = ["fastembed"]' in _pp
 assert set(bb.MCP_TEXT) == set(bb.REG), set(bb.MCP_TEXT) ^ set(bb.REG)  # every tool has its short MCP text; the docstring stays whole for help and the docs
@@ -1455,6 +1469,55 @@ def mixed(root_format, files):
     bb._POLICY.clear()
     return d
 
+
+# scrape: a person's command that takes seals off, so nobody edits .waxseals.yaml by hand
+sc = mixed("markdown", {"a.md": "# A\n\nBody.\n", "b.md": "# B\n\nBody.\n"})
+asyncio.run(bb.seal("a.md", by="process:ci"))
+asyncio.run(bb.seal("b.md", by="process:ci"))
+assert bb.scrape(["a.md"], "", False) == [{"file": "a.md", "removed": [{"by": "process:ci", "at": bb.ledger_view()["a.md"][0]["at"]}], "lock_lifted": False, "applied": False}]
+assert "a.md" in bb.ledger_view()  # a preview writes nothing
+code, text = cli("scrape", "a.md")
+assert code == 0 and "would scrape" in text and "--apply" in text and "a.md" in bb.ledger_view(), (code, text)
+code, text = cli("scrape", "a.md", "--by", "process:other", "--apply")
+assert code == 0 and "nothing to scrape" in text and "a.md" in bb.ledger_view(), text  # another signer's seal stays
+code, text = cli("scrape", "a.md", "--apply")
+assert code == 0 and "scraped" in text and "a.md" not in bb.ledger_view() and "b.md" in bb.ledger_view(), text
+assert (sc / "a.md").read_text() == "# A\n\nBody.\n"  # the file itself is never touched
+bb.at_terminal = lambda: False
+buf = io.StringIO()
+with contextlib.redirect_stderr(buf):
+    assert bb.cli(["scrape", "b.md", "--apply"]) == 2 and "person's command" in buf.getvalue() and "b.md" in bb.ledger_view()  # a pipe or an agent's shell cannot
+bb.CLI = False
+assert "scrape" not in bb.offered() and "scrape" not in bb.REG  # not a tool: nothing for an agent to call
+oc = mixed("okf", {"index.md": '---\nokf_version: "0.2"\n---\n# KB\n', "c.md": "---\ntype: Note\ndescription: C.\n---\n# C\n\nBody.\n"})
+asyncio.run(bb.seal("c.md", by="process:ci"))
+assert "verified" in (oc / "c.md").read_text()
+code, text = cli("scrape", "c.md", "--apply")
+assert code == 0 and "scraped" in text and "verified" not in (oc / "c.md").read_text() and "Body." in (oc / "c.md").read_text(), text
+
+# badge: a seal and a facts badge as SVG or HTML, drawn now from page_state; nothing is saved
+import xml.etree.ElementTree as ET
+
+import bowerbird_badge as bdg
+
+bd = mixed("markdown", {"a.md": "# A\n\nBody.\n", "b.md": "# B\n\nBody.\n"})
+asyncio.run(bb.seal("a.md", by="process:ci"))
+for _style in bdg.STYLES:
+    _s, _rec = bdg.badge(bb, "a.md", "seal", _style)
+    ET.fromstring(_s)  # well-formed
+    assert _rec["state"] == "machine" and "machine checked" in _rec["message"] and 'data-sha256="' + _rec["sha256"] in _s, (_style, _rec)  # a machine's seal is not called a human review
+assert bdg.badge(bb, "b.md")[1]["state"] == "unreviewed" and bdg.badge(bb, "a.md", "reviewers") is None and bdg.badge(bb, "a.md", "facts") is None
+assert bdg.facts_text({"facts": [{"status": "checked"}, {"status": "drifted"}]})[:1] == ("drifted",) and bdg.facts_text({"facts": [{"status": "checked"}]})[2] == "1 checked"
+assert bdg.seal_text({"seal": {"state": "sealed", "by": "human:ann", "at": "2026-12-01T10:00:00Z", "locked": True, "signers": [], "quorum": None}})[0] == "locked"
+assert bdg.seal_text({"seal": {"state": "sealed", "by": "human:ann", "at": "2026-12-01T10:00:00Z", "locked": False, "signers": [{"by": "human:ann"}], "quorum": 3}})[2] == "1 of 3 reviewed"
+assert "kind is" in raises(bdg.badge, bb, "a.md", "bad")
+code, text = cli("badge", "a.md", "-O", "html")
+assert code == 0 and text.strip() == '<span class="seal-badge" data-kind="seal" data-state="machine">machine checked ' + bdg.badge(bb, "a.md")[1]["message"].split()[-1] + '</span>', (code, text)
+assert cli("badge", "a.md")[1].startswith("<svg") and cli("badge", "a.md", "-O", "json")[1].startswith("{") and cli("badge", "a.md", "--kind", "facts")[0] == 2 and cli("badge")[0] == 0
+_before = sorted(p.name for p in bd.iterdir())
+(bd / "a.md").write_text("# A\n\nEdited.\n")
+assert bdg.badge(bb, "a.md")[1]["state"] == "edited"  # drawn from the ledger now: an edit shows at once, with nothing saved to go stale
+assert sorted(p.name for p in bd.iterdir()) == _before and not hasattr(bdg, "build_all")  # a badge is never written to a file
 
 mk = mixed("markdown", {"notes/runbook.md": "# Runbook\n\nHow we roll back a deploy, step by step, with care.\n",
                         "decisions/bower.yaml": adr_cfg, "decisions/0001-use-vault.md": ADR})
@@ -1533,6 +1596,28 @@ else:
                        "b.md": "---\ntype: Note\ndescription: B.\ntags: [old]\n---\n# B\n\nBody.\n",
                        "c.md": "---\ntype: Note\ndescription: C.\n---\n# C\n\nAlone.\n"})
     here_ = os.getcwd()  # serve moves to the collection root, and the tests go on from where they were
+    # the page index (`serve --index`): built apart, reused for files that did not change, dropped when a ledger or setting did
+    _keep = {k: bb.OPTS[k] for k in ("index", "build")}
+    bb.OPTS |= {"index": str(Path(tempfile.mkdtemp()) / "x" / "pages-db.db"), "build": "manual"}
+    _pf = bowerbird_serve.pages_file(bb)
+    assert bowerbird_serve.scan_pages(bb)[0] and not _pf.exists()  # manual: serve reads, never writes
+    _r = bowerbird_serve.build_pages(bb)
+    assert _pf.is_file() and _r["pages"] >= 3 and _pf.name == "pages.json", _r
+    _norm = lambda d: json.loads(json.dumps(d, default=str))
+    _fresh = _norm(bowerbird_serve.scan_pages(bb, write=False, full=True)[0])
+    assert _norm(bowerbird_serve.scan_pages(bb, write=False)[0]) == _fresh  # the index holds exactly what a scan makes
+    _sig = bowerbird_serve.pages_sig(bb)
+    _st = bowerbird_serve.pages_load(bb, _sig)
+    assert _st["a.md"]["rec"]["out"] == ["b.md"] and _fresh["a.md"]["out"] == ["b.md"]  # the index holds each page's outgoing links (the backlinks come from them)
+    assert "a.md" in _st and bowerbird_serve.pages_load(bb, "other") == {}  # other settings or ledgers: nothing is trusted
+    _a = (Path(bb.ROOT) / "a.md")
+    _was = _a.read_text()
+    _a.write_text(_was.replace("# A\n", "# A changed\n"))
+    assert bowerbird_serve.scan_pages(bb, write=False)[0]["a.md"]["title"] == "A changed"  # an edited file is read again
+    _a.write_text(_was)
+    _pf.write_text("not json")
+    assert bowerbird_serve.scan_pages(bb, write=False)[0] and bowerbird_serve.build_pages(bb, full=True)["pages"] >= 3  # a bad file is rebuilt, not fatal
+    bb.OPTS |= _keep
     os.environ["XDG_CACHE_HOME"] = tempfile.mkdtemp()  # the pid file, kept out of the real cache
     import time
     for _try in range(5):  # a free port is only free until another run (or process) takes it: serve fails on a busy one, so pick again

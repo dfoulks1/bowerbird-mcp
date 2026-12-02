@@ -2,21 +2,14 @@
 
 Only what is open. What is done is in `CHANGELOG.md`.
 
-## For 2.3.4
+## For 2.3.5
 
-Built (2.3.4, in the CHANGELOG): the cited fact form, and a Check button on each fact card and "Check facts" in a page's ⚙ menu in `serve` (`/_factcheck`; local kinds run at once, fetch/call/run kinds show the plan first). Still to do:
-
-* Click through it in a browser (only tested over HTTP): the cited form's claim link and the Facts list, the card button, the menu item, the plan page for a `url` fact, the drift banner.
+* Time `serve` on a real large collection. Measured only on a synthetic 2,000-page one: first request 5.9 s before the backlink fix, 1.9 s after, 0.24 s with `serve --index`; a page view 9.5 s to 0.1 s.
+* Click through `serve` in a browser (only tested over HTTP): the cited form's claim link and the Facts list, the Check button on a fact card, "Check facts" in the ⚙ menu, the plan page for a `url` fact, the drift banner.
+* Check in a browser that a fact's metadata (`{...}`) is hidden in the text and shown only in the Facts tab.
+* `tools/tour.py`: `--auto` is tested; the prompts, your seal step and the `serve` chapter are not. Decide where it is linked (nothing links it yet).
+* Not timed: `ask()` and the facts renderer. Highlighting big code files is slow (see Troubleshooting); consider a size cap below 512 KB (`MAXSIZE`, `bowerbird_serve.py`).
 * Checking a whole bower from `serve` is left out on purpose: `factcheck` on the command line does it.
-* `tools/tour.py` (a guided demo): `--auto` is tested; the prompts, your seal step and `serve` chapter are not. Decide where it is linked (README, Getting started). The README's `create deploy type=Playbook ...` example fails in 2.3.3 (`create` takes no `type=`).
-
-## For 2.3.2
-
-Release steps are in `docs-src/releasing.md`: seal what `seal check=true` lists, `tools/qa.py --rebuild`, commit, merge, tag, upload. Yours.
-
-* Check in a browser: a fact's metadata (`{...}`) is hidden in the text and only in the Facts tab (I read the earlier TODO line that way; the screenshot decides).
-* Untracked `docs-src/prompts/fact-test.md` and its `.facts.yaml`: delete or seal.
-* Not timed after the `serve` speed-up: end to end, `ask()`, the facts renderer, large collections. Highlighting big code files is slow (see Troubleshooting); consider a size cap below 512 KB.
 
 ## Needs a person or a real environment
 
@@ -37,25 +30,11 @@ Release steps are in `docs-src/releasing.md`: seal what `seal check=true` lists,
 ### Seals
 
 Everything optional about sealing belongs to the `seal-extensions` add-on (`bowerbird_seal_extensions.py`, in the one package), each feature off by default and switched on under `seal:` in `bower.yaml`; plain seals work unchanged
-without it. Built there: several signers, a quorum and `seal.count`. The rest joins them:
+without it. Built there: several signers, a quorum and `seal.count`.
 
-- [ ] **Vote tally** (`seal.tally`: threshold, gate or inform). A seal as a vote. A tally counts distinct human sealers per file or ADR from the ledger, each only while the sha256
-      still matches (an edit voids the votes, like a stale seal).
-  - **Open, for the tally, break on purpose and strict-seal:** does the warning gate (refuse until broken) or only inform; who may break whose seal; one voter one vote, by what identity;
-    threshold or quorum (ratify at N); approve only, or also object and abstain; where it shows. Each sealer also needs a way to find out (`seal check` in CI, or a notice on their next pull).
-- [ ] **Break on purpose.** A file with N seals costs N to change: before an edit the tool warns "this was reviewed (N seals); once you change it, it
-      must be resealed before you can commit", and each seal is broken as a named, ledgered act, not by silent hash drift. A pre-commit hook
-      enforces the second half: no commit of a file whose seals are broken or stale until it is sealed again.
-- [ ] **Strict-seal mode.** Editing a file with N seals opens a `serve` modal, one step per seal (who, when, "break this seal"); the edit unlocks after the
-      last, and each break is a ledger entry. The real gate is a pre-commit or Claude Code hook that refuses writes to a file with live seals
-      (agents included; they never break one). Likely rule: a person breaks only their own seal, and a ledgered owner override covers a departed
-      sealer. Useful for ratified ADRs, charters, policy, security docs and release notes; pointless at N=1. Break as review-then-change: the
-      person sees the proposed change and the seal it would break (the `review_ui` dialog, as RTC), approves, and only then does the edit apply.
-      A denial writes nothing. Builds on the `rtc` branch, which stays off `main` until you say.
-- [ ] **Seal count, what is left.** `seal.count` is built (`list`, `passages`, search rank, `seal check`'s `most_sealed`). Left: show N in the `serve` tree, rank `heatmap` by it
-      (it ranks by git activity today), and rank a search by it for OKF (an OKF concept's count is shown, from its frontmatter seals, but only ledger seals move a search rank).
-- [ ] **Move more into the add-on.** It holds four helpers (merge, collapse, signers, expand); the quorum logic, the count and the `serve` and docs displays are still in core. Put them behind a small
-      interface (who signed, is the quorum met, how many) so core only asks. Optional: it changes nothing a user sees.
+- [ ] **Seal count, what is left.** `seal.count` is built (`list`, `passages`, search rank, `seal check`'s `most_sealed`). Left: show N in the `serve` tree, and rank a search by it for OKF (an OKF concept's count is shown, from its frontmatter seals, but only ledger seals move a search rank).
+- [ ] **Does a quorum gate an ADR's `accepted`?** Check it. If not, ratifying at N people is the one real gap (this replaces the vote tally: no object or abstain).
+- [ ] **Multi-seal lock** (with the `rtc` branch, v3). A locked file with several sealers: unlocking asks each sealer to break their own seal, each break a ledger entry, and a ledgered owner override covers a departed sealer. Locks and `hooks/lock_guard.py` already stop writes (agents included); this is only the N-person unlock. Builds on the `rtc` branch, which stays off `main` until you say.
 
 ### Formats
 
@@ -67,16 +46,12 @@ without it. Built there: several signers, a quorum and `seal.count`. The rest jo
       and mystmd (a separate JS tool, its own dialect, unchecked: how far its links differ). Split a `[rst]` base from `[sphinx]` and add `[mystmd]` when a real project needs one (ADR-006, Q4).
 - [ ] A loader registry (`sync` dispatches `load_md`, `load_skos` and `load_adoc` by format; a seventh format is the time). The registry for the markdown family
       (`register_format`, `bowerbird.formats`) is done; this one is for formats that are not markdown.
-- [ ] SKOS: count links across files for `hubs`.
-- [ ] The Obsidian plugin proper (`prompts/obsidian-plugin.md`), once the format is checked against a real vault.
 - [ ] `[gollum]`, GitHub wiki repos, as a candidate add-on: the label comes before the pipe (`[[label|Page]]`) and page names turn spaces into dashes. From memory, unchecked: read the Gollum docs first.
       The base keeps label-after-pipe (`[[Note|label]]`) as its default; label-first stays a per-format setting (`alias_first`), not auto-detected.
 
 ### Other
 
-- [ ] Search for a generated site: `reindex export=search-index.json` writes every passage (file, heading, text, `status`, trust `tier`, stale) as JSON,
+- [ ] Search for a generated site: `passages --index export=search-index.json` writes every passage (file, heading, text, `status`, trust `tier`, stale) as JSON,
       and the theme loads it with a client-side library (MiniSearch or lunr), badging each result by tier. Keyword only; the generator maps file and
       heading to a URL. The stock MkDocs `search` plugin is the zero-code alternative, without tiers.
-- [ ] A status-badge plugin for other site generators (`docs-src/badges.md` is the recipe): a ready-made one for Hugo or Jekyll.
-- [ ] MCP prompts: answer from the collection and cite; review a decision record.
-- [ ] Progress notifications from `reindex` over MCP (the CLI prints progress to stderr; the tool is not async).
+- [ ] Badges: Hugo, Jekyll and Pelican snippets that call `badge -O html` at build (untried: wants a real site), and the MkDocs hook and `serve` drawing theirs from `bowerbird_badge` (two renderers today). Live badge URLs belong to bowerbird-wiki.

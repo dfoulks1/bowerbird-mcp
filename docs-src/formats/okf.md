@@ -169,7 +169,7 @@ In an empty folder:
 
 ```sh
 bowerbird-mcp create holds=okf about="Team runbooks." apply=true
-bowerbird-mcp create deploy type=Playbook title="Deploy" description="How we ship a release." \
+bowerbird-mcp new deploy type=Playbook title="Deploy" description="How we ship a release." tags=ops,release \
    body='Run the deploy script, then check the dashboard.' output=text
 bowerbird-mcp fact deploy.md resource=https://example.com/runbook title="Ops runbook" output=text
 bowerbird-mcp lint output=text

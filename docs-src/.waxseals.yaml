@@ -1,15 +1,15 @@
 # .waxseals.yaml: the review of each file (`seal`): the latest, or with seal.extensions every person's seal of its current version;
 # an edit breaks them, git has the earlier ones. Commit it.
-- {file: agents.md, sha256: 3416d8f5e2f383f2f7b33d6072e042ade3260bdec6b6db6664551d110f8840f5, by: 'human:dfoulks', at: '2026-12-01T17:18:56Z', bowerbird: 2.3.3}
-- {file: badges.md, sha256: 3f1f5c0358af682c7bbf4b7162968a2c18b3eeda6f771c3e77711cea1f10754a, by: 'human:dfoulks', at: '2026-11-30T15:18:48Z', bowerbird: 2.3.1}
+- {file: agents.md, sha256: 94932814d7f5ea01df35e7a5f50661b62d37f6422260d2b6c609bd78fac67ec2, by: 'human:dfoulks', at: '2026-12-02T13:07:02Z', bowerbird: 2.3.4}
+- {file: badges.md, sha256: 469da794fab60bd4284e3375a195a2afcd67a9d1dd4c53cbef5accc6df897e30, by: 'human:dfoulks', at: '2026-12-02T13:37:06Z', bowerbird: 2.3.4}
 - {file: cli.md, sha256: a087d9123b59fcbe53bbe048f953d51f239061edb528c33b04ec470f9bef88f3, by: 'human:dfoulks', at: '2026-11-30T14:30:35Z', bowerbird: 2.3.0}
 - {file: fact-pack.md, sha256: ad96f8f5c335943ec5ade931a2074f522bfef3fd38f6001376e6823a8d084bee, by: 'human:dfoulks', at: '2026-12-01T17:19:02Z', bowerbird: 2.3.3}
-- {file: facts.md, sha256: 6a19709097339231e2e6495b10f85cd7f4ae357046b3d788611fe34b9f7a876c, by: 'human:dfoulks', at: '2026-12-01T17:19:17Z', bowerbird: 2.3.3}
-- {file: formats.md, sha256: e6dcf25f501a445b0e87c417bb394bee08b15e3a70334e435b17c459c7e99d62, by: 'human:dfoulks', at: '2026-11-24T00:25:45Z', bowerbird: 2.3.0}
-- {file: getting-started.md, sha256: 4695b9d58b24f3400ba98ce0d9cb6b35a85fccb4d180ae06297a749d9dad871d, by: 'human:dfoulks', at: '2026-11-24T00:25:53Z', bowerbird: 2.3.0}
+- {file: facts.md, sha256: 57b450006859af3cb577e3b38baac34f6279cbb038b7ac6e2f8d5d4985d9071a, by: 'human:dfoulks', at: '2026-12-02T13:12:40Z', bowerbird: 2.3.4}
+- {file: formats.md, sha256: a179605d0fa46a6fe9bab43a03381545afce2172e2ba4c4b30e90b3508ef842d, by: 'human:dfoulks', at: '2026-12-02T13:37:14Z', bowerbird: 2.3.4}
+- {file: getting-started.md, sha256: 69cdae367db71fa254b0535bc50fd7f184acf25db6a9a634814f2d32348cfe3d, by: 'human:dfoulks', at: '2026-12-02T13:37:25Z', bowerbird: 2.3.4}
 - {file: index.md, sha256: a88dc951e2dda480da23bcacc3c4e3f93ec7986d060c32fcceec8a57e54a8d39, by: 'human:dfoulks', at: '2026-11-24T00:26:41Z', bowerbird: 2.3.0}
 - {file: releasing.md, sha256: 843680df9b5e493e49eabf5778a2f64767f168c80eeee0e35e511be53ca529ba, by: 'human:dfoulks', at: '2026-12-01T12:59:28Z', bowerbird: 2.3.3}
-- {file: sealing.md, sha256: 006617645752a266cf4ef2c42de131e230099d5ad8eabf2e17a9e30e66a674ce, by: 'human:dfoulks', at: '2026-12-01T12:59:33Z', bowerbird: 2.3.3}
-- {file: serve.md, sha256: 9ed174b639c800a1f274c9cb3184f6deeb9298c6844dad35103c9786ff05ca62, by: 'human:dfoulks', at: '2026-11-30T15:11:28Z', bowerbird: 2.3.1}
-- {file: tools.md, sha256: 3f208b88c89a0aa95f99ebbc85c5faffc5f6cce6cb1115345668e91685864964, by: 'generator:docs_tools.py', at: '2026-12-01T17:14:25Z', bowerbird: 2.3.3, derived: docs_tools.py}
+- {file: sealing.md, sha256: 3a8e0135622e8418e4e86d64eb6949b5655e9b9d30f3b2444993c84291df42a6, by: 'human:dfoulks', at: '2026-12-02T13:38:06Z', bowerbird: 2.3.4}
+- {file: serve.md, sha256: 84b51bee5dff0d0c591b86f8e45b2cf008537a82629af53c7aeb8a3f106f3b77, by: 'human:dfoulks', at: '2026-12-02T13:07:50Z', bowerbird: 2.3.4, lock: true}
+- {file: tools.md, sha256: fd203c589992b023efa74b0a1f065c66115b86bb9325d1b4f7c319ef1e58d32f, by: 'generator:docs_tools.py', at: '2026-12-02T12:39:59Z', bowerbird: 2.3.4, derived: docs_tools.py}
 - {file: troubleshooting.md, sha256: 9ec62c2d782abe21ea43838b7c47d075318d103f5766190ffd832283b2bfee99, by: 'human:dfoulks', at: '2026-11-30T20:48:31Z', bowerbird: 2.3.2}

@@ -23,7 +23,7 @@
 ## Settings
 
 - **`create holds=adr` did not change the format.** `holds` only applies when there is no `bower.yaml` yet. On an existing
-  collection, edit the `format:` line in `bower.yaml` and run `bowerbird-mcp reindex`.
+  collection, edit the `format:` line in `bower.yaml` and run `bowerbird-mcp passages --reindex`.
 - **`seal takes exempt and exempt_status (lists of strings), extensions (true or false), quorum and count (true or false)`.** `seal.require` is gone. Every file is
   checked, so `bower.yaml` lists only the ones to leave out: `seal: {exempt: ["src/gen_*.py"]}`. `extensions`, `quorum` and `count` belong to the
   [seal extensions](sealing.md#several-signers-and-a-quorum-the-seal-extensions-add-on); a `quorum` above 1, or `count: true`, needs `extensions: true`.

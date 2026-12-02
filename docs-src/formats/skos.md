@@ -53,12 +53,12 @@ text: Also: message queue / Definition: A buffer that decouples a producer from 
 
 ## Reviews and lint
 
-A SKOS file is sealed as a whole, not per concept, in a `.waxseals.yaml` in the file's folder (see [Sealing](../sealing.md)). A server offers `passages`, `reindex` and `seal`: there is no
+A SKOS file is sealed as a whole, not per concept, in a `.waxseals.yaml` in the file's folder (see [Sealing](../sealing.md)). A server offers `passages` and `seal`: there is no
 `lint` or `fact` for SKOS, and `[[wikilinks]]` are not read.
 
 ## Limits
 
-- Links between concepts do not count towards ranking, so `links` is always 0 and `hubs` has nothing to rank.
+- A link counts across files, not within one. A concept that a file points at (`skos:broader`, `narrower`, `related`, a mapping such as `exactMatch`, or `inScheme`) and that another file defines counts as a link to that other file, so `links` (and the `hubs` boost) shows how many files point into it. Pointing at a concept in the same file counts for nothing, and a concept defined nowhere in the collection does not link.
 - A review covers the whole file, so one edited concept makes every concept in it stale.
 - Only `passages` reads SKOS files. `get`, `list`, `status` and `search` are Markdown tools: at the command line they see no SKOS concept, and a server does not offer them here.
 

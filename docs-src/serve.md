@@ -54,6 +54,26 @@ server, so you never have to hunt for the process.
 **Restarting.** Refresh the page to see changed files. Run `serve restart` after you change
 `bower.yaml` or update Bowerbird, because both are read once at start.
 
+## Speed, and the page index
+
+A page view in `serve` is fast on a large collection. On 2,000 pages (40 folders of 50), a page took 9.5 s in 2.3.4 and takes 0.1 s now, about 100 times faster. Two things did that.
+
+**Backlinks are worked out once.** A page lists the pages that link to it. `serve` used to find them on every view, by resolving every link of every page against the filesystem (about 80,000 `resolve()` calls for 2,000 pages). It now builds the whole map once per scan, from plain strings, and a view only looks its page up. The map is rebuilt when a file, a ledger or the settings change, not on each request.
+
+**The page index.** The first start still reads every file: its frontmatter, its seals, its links. The page index, `.bower/pages.json`, keeps that result per file (title, metadata, body, seal state, signers, lock, and the pages it links to), so a start reads only files whose size or modified time changed. Build it apart from the server:
+
+```sh
+uvx --from 'bowerbird-mcp[serve]' bowerbird-mcp serve --index      # build or refresh it, then exit
+bowerbird-mcp serve --reindex                                       # start over
+bowerbird-mcp serve start --index                                   # refresh it, then start
+```
+
+On the same 2,000 pages, the first request took 5 s before the index and 0.24 s after `serve --index` (1.9 s with no index, because the backlink map is the same either way).
+
+With `build: auto` (the default) `serve` refreshes the index by itself; with `build: manual` only `--index` does, and `serve` still shows the right pages (it reads what the index lacks). A change to a ledger, a `.facts.yaml`, a `bower.yaml` or the Bowerbird version drops the whole index.
+
+**It is local, and never committed.** Like `.bower/index.db` (the search index, built by `passages --index`), the page index is a per-checkout cache: it lives in `.bower/`, which ignores itself in git, and it is safe to delete and rebuild at any time. Nothing in it is shared or authoritative; the files and the ledgers are. A central service (a wiki that serves many people) keeps its own indexes and does not read yours.
+
 ## What you see
 
 - **Left:** the folder tree of the whole collection, with a dot on each page for its seal state (green sealed, amber

@@ -80,7 +80,7 @@ A format that fails to load is said once on stderr and left out, so a broken add
 
 ## Changing your mind
 
-Change the `format` line and run `bowerbird-mcp reindex`; nothing else moves. Reviews are not converted between formats: an OKF
+Change the `format` line and run `bowerbird-mcp passages --reindex`; nothing else moves. Reviews are not converted between formats: an OKF
 concept keeps its `verified` entries in its own frontmatter, while the other formats keep theirs in
 `.waxseals.yaml`, so after a switch the notes may need sealing again. (`okf export` and `okf import` carry an OKF concept's reviews and sources
 to and from the ledgers: see [the command line](cli.md#moving-an-okf-concepts-history-okf-export-and-okf-import).)
@@ -149,7 +149,6 @@ Which tools a server offers, by role. The role is what `roles:` in `bower.yaml` 
 | **[`factcheck`](tools.md#factcheck)** | ✓ | ✓ | ✓ | CLI | CLI | CLI |
 | **[`index`](tools.md#index)** | CLI | CLI | ✓ | CLI | CLI | CLI |
 | **[`provenance`](tools.md#provenance)** | CLI | CLI | ✓ | CLI | CLI | CLI |
-| **[`reindex`](tools.md#reindex)** | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | **[`upgrade`](tools.md#upgrade)** | CLI | CLI | ✓ | CLI | CLI | CLI |
 
 | | [**Markdown**](formats/markdown.md) | [**ADR**](formats/adr.md) | [**OKF**](formats/okf.md) | [**SKOS**](formats/skos.md) | [**AsciiDoc**](formats/asciidoc.md) | [**Seal-only**](sealing.md#seal-only) |

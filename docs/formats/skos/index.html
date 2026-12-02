@@ -262,7 +262,7 @@
           </nav>
         
         <article><h1 id="skos">SKOS<a class="headerlink" href="#skos" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-24T00:30:50Z</p>
+<p class="seal-badge" data-state="edited">AI Generated, edited since its last human review</p>
 
 <p><strong>Use it when</strong> you keep a controlled vocabulary: a glossary, a taxonomy, a thesaurus. SKOS is the W3C standard for
 that, written as RDF (Turtle, RDF/XML, JSON-LD, N-Triples or N3).</p>
@@ -296,11 +296,11 @@ neighbouring concepts, so a search for the alternate label finds it:</p>
 <pre class="highlight"><code class="language-text">file: glossary.ttl, line: 11, heading: Infrastructure glossary &gt; Service &gt; Queue, type: skos, tier: unverified
 text: Also: message queue / Definition: A buffer that decouples a producer from a consumer. / Broader: Service</code></pre>
 <h2 id="reviews-and-lint">Reviews and lint<a class="headerlink" href="#reviews-and-lint" title="Link to this section">#</a></h2>
-<p>A SKOS file is sealed as a whole, not per concept, in a <code>.waxseals.yaml</code> in the file's folder (see <a href="../../sealing/">Sealing</a>). A server offers <code>passages</code>, <code>reindex</code> and <code>seal</code>: there is no
+<p>A SKOS file is sealed as a whole, not per concept, in a <code>.waxseals.yaml</code> in the file's folder (see <a href="../../sealing/">Sealing</a>). A server offers <code>passages</code> and <code>seal</code>: there is no
 <code>lint</code> or <code>fact</code> for SKOS, and <code>[[wikilinks]]</code> are not read.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Link to this section">#</a></h2>
 <ul>
-<li>Links between concepts do not count towards ranking, so <code>links</code> is always 0 and <code>hubs</code> has nothing to rank.</li>
+<li>A link counts across files, not within one. A concept that a file points at (<code>skos:broader</code>, <code>narrower</code>, <code>related</code>, a mapping such as <code>exactMatch</code>, or <code>inScheme</code>) and that another file defines counts as a link to that other file, so <code>links</code> (and the <code>hubs</code> boost) shows how many files point into it. Pointing at a concept in the same file counts for nothing, and a concept defined nowhere in the collection does not link.</li>
 <li>A review covers the whole file, so one edited concept makes every concept in it stale.</li>
 <li>Only <code>passages</code> reads SKOS files. <code>get</code>, <code>list</code>, <code>status</code> and <code>search</code> are Markdown tools: at the command line they see no SKOS concept, and a server does not offer them here.</li>
 </ul></article>

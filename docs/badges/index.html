@@ -234,6 +234,11 @@
     </li>
   
     <li class="nav-item">
+      <a class="nav-link py-1 px-0" href="#badges-for-any-site-or-readme">Badges for any site or README</a>
+      
+    </li>
+  
+    <li class="nav-item">
       <a class="nav-link py-1 px-0" href="#in-another-site-generator">In another site generator</a>
       
     </li>
@@ -262,7 +267,7 @@
           </nav>
         
         <article><h1 id="status-badges">Status badges<a class="headerlink" href="#status-badges" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-30T15:18:48Z</p>
+<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-02T13:37:06Z</p>
 
 <p>A status badge says, at a glance, whether a person has reviewed something and whether it still holds. Bowerbird already keeps the
 facts a badge needs: <code>.waxseals.yaml</code> (who reviewed which version of a file) and <code>.facts.yaml</code> (the last check of each
@@ -320,6 +325,59 @@ when it was last checked and how. It reads the <code>.facts.yaml</code> beside t
 A page sealed by several people says so: <code>AI Generated, Human Reviewed at: &lt;date&gt; by ann, bo</code>.</p>
 <p><code>bowerbird_facts.render(markdown, folder, name)</code> returns the page with its badges and the entries as data, and <code>bowerbird_facts.bibliography(entries)</code> the HTML. They are what the hook and
 <a href="../serve/"><code>serve</code></a> both call, so a script for another site generator can use them too.</p>
+<h2 id="badges-for-any-site-or-readme">Badges for any site or README<a class="headerlink" href="#badges-for-any-site-or-readme" title="Link to this section">#</a></h2>
+<p><code>bowerbird-mcp badge FILE</code> draws one badge now, from the ledger and the facts file, and prints it. It is never saved: the ledger (<code>.waxseals.yaml</code>) is the record and a badge is a view of it, so there is no badge file to go stale. A site build, a template or a script asks at build time.</p>
+<pre class="highlight"><code class="language-sh">bowerbird-mcp badge docs/limits.md &gt; limits-review.svg           # an SVG: for a README, a wiki, any &lt;img&gt;
+bowerbird-mcp badge docs/limits.md -O html                       # text for a page: &lt;span class="seal-badge" data-state="reviewed"&gt;human reviewed 2026-12-02&lt;/span&gt;
+bowerbird-mcp badge docs/limits.md --kind facts --style wax      # the facts badge, as a wax seal
+bowerbird-mcp badge docs/limits.md -O json                       # the state, the words and the sha256, for your own template</code></pre>
+<p>The HTML is the markup the MkDocs hook and <code>serve</code> already use (<code>seal-badge</code> and <code>fact-badge</code>, <code>data-state</code>), so a site's own CSS styles it. The SVG is a self-contained picture (no script, no font file, no link) that carries the sha256 of the file it describes (<code>data-sha256</code>), so it can be compared with the ledger. A picture you save yourself (a committed README badge) is the one that can go stale: draw it again when the file changes.</p>
+<p><strong>Kinds.</strong> <code>seal</code> (the default) says what a review is worth; <code>reviewers</code> says who (<code>ann, bo</code>, or <code>4 people</code>); <code>facts</code> says whether the facts a page rests on still hold. A file with no facts or no reviewers has no such badge. It works on every format Bowerbird reads: Markdown, AsciiDoc and SKOS.</p>
+<table>
+<thead>
+<tr>
+<th><code>seal</code> says</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>human reviewed, with the date (green)</td>
+<td>a person sealed this exact version</td>
+</tr>
+<tr>
+<td>machine checked, with the date (blue)</td>
+<td>a tool or process sealed it: it is never called a human review</td>
+</tr>
+<tr>
+<td>2 of 3 reviewed (amber)</td>
+<td>a quorum wants more people</td>
+</tr>
+<tr>
+<td>edited since review (amber)</td>
+<td>it was sealed, then changed</td>
+</tr>
+<tr>
+<td>locked, with the date (gold)</td>
+<td>a <a href="../sealing/#locking-a-file-an-accepted-adr-say">locking seal</a> holds</td>
+</tr>
+<tr>
+<td>unreviewed by choice (violet)</td>
+<td><code>seal.exempt</code> leaves it out: a person chose that</td>
+</tr>
+<tr>
+<td>not yet reviewed (grey)</td>
+<td>nobody sealed it</td>
+</tr>
+<tr>
+<td>derived from code (blue)</td>
+<td>a generator recorded these bytes</td>
+</tr>
+</tbody>
+</table>
+<p><code>facts</code> says <code>3 checked</code> (green), <code>1 of 3 unchecked</code> (amber) or <code>2 of 3 drifted</code> (red); a drift wins.</p>
+<p><strong>Styles</strong> (SVG): <code>flat</code> (the default, a two-part label like a shields.io badge), <code>pill</code> (rounded) and <code>wax</code> (a round wax seal with a check, lock, bang or dash, and the words on a tail).</p>
+<p><code>badge</code> is a command, not an MCP tool: an agent has no use for a picture, and the tool list stays small. A live badge URL, answered from the current ledger for many people, is a job for a central service.</p>
 <h2 id="in-another-site-generator">In another site generator<a class="headerlink" href="#in-another-site-generator" title="Link to this section">#</a></h2>
 <p>Ask Bowerbird for each file's state and draw whatever you like. For Markdown, ADR and OKF files, <code>list</code> gives one record per file:</p>
 <pre class="highlight"><code class="language-sh">bowerbird-mcp list -O json limit=0

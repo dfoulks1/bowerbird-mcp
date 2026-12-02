@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bowerbird-mcp"
-version = "2.3.4"
+version = "2.3.5"
 description = "Manage knowledge, retrieve it, and verify it: keyword and semantic search over Markdown, ADR and MADR, OKF, SKOS and AsciiDoc (ADOC), and a human review (seal) bound to the exact text. An MCP server and CLI."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -54,7 +54,7 @@ bowerbird-mcp = "bowerbird_mcp:main"
 bowerbird = "bowerbird_mcp:main"  # a shorter command for the same tool
 
 [tool.setuptools]
-py-modules = ["bowerbird_mcp", "bowerbird_serve", "bowerbird_logo", "bowerbird_facts", "bowerbird_okf",
+py-modules = ["bowerbird_mcp", "bowerbird_serve", "bowerbird_badge", "bowerbird_logo", "bowerbird_facts", "bowerbird_okf",
              "bowerbird_fact_pack", "bowerbird_seal_extensions", "bowerbird_obsidian", "bowerbird_foam", "bowerbird_dendron", "bowerbird_logseq"]
 
 # The file still runs as a PEP 723 script (`uv run bowerbird_mcp.py`); the table above

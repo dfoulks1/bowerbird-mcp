@@ -286,6 +286,11 @@
     </li>
   
     <li class="nav-item">
+      <a class="nav-link py-1 px-0" href="#taking-a-seal-off">Taking a seal off</a>
+      
+    </li>
+  
+    <li class="nav-item">
       <a class="nav-link py-1 px-0" href="#moving-and-renaming">Moving and renaming</a>
       
     </li>
@@ -319,7 +324,7 @@
           </nav>
         
         <article><h1 id="sealing">Sealing<a class="headerlink" href="#sealing" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-01T12:59:33Z</p>
+<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-02T13:38:06Z</p>
 
 <p>A seal is a person's review of one exact version of a file. It is how Bowerbird guarantees a human was in the loop: for stored
 knowledge (a note, a concept, a page) and for decisions (an ADR). One function, <code>seal</code>, does it in every <a href="../formats/">format</a>.</p>
@@ -515,6 +520,13 @@ repos:
         always_run: true</code></pre>
 <p>And the same command in CI, with <code>since=origin/${{ github.base_ref }}</code> on pull requests. A hook can be skipped with
 <code>--no-verify</code>; CI cannot.</p>
+<h2 id="taking-a-seal-off">Taking a seal off<a class="headerlink" href="#taking-a-seal-off" title="Link to this section">#</a></h2>
+<p>A seal is cheap wax: a person can scrape it off, and there is a command for it, so nobody edits <code>.waxseals.yaml</code> by hand.</p>
+<pre class="highlight"><code class="language-sh">bowerbird-mcp scrape docs/limits.md                  # says what would go; writes nothing
+bowerbird-mcp scrape docs/limits.md --apply          # takes every seal of the file off
+bowerbird-mcp scrape docs/limits.md --by human:ann --apply   # only Ann's (where several people seal one file)</code></pre>
+<p>It works on the ledger and, for an OKF concept, on its <code>verified</code> list. The file's own text is never touched. A <code>derived</code> mark (what a generator wrote) is not a seal and stays. Taking off a <a href="#locking-a-file-an-accepted-adr-say">locking seal</a> lifts the lock.</p>
+<p>Like <code>okf</code>, it is a person's command and not a tool: it refuses a pipe or a script, an AI agent has no way to call it over MCP, and it adds nothing to the tool list. Git keeps the old ledger.</p>
 <h2 id="moving-and-renaming">Moving and renaming<a class="headerlink" href="#moving-and-renaming" title="Link to this section">#</a></h2>
 <p><code>move</code> keeps a file's seal when the file's text does not change (Markdown and ADR). If the move had to rewrite the file's own
 relative links, its text changed, so it loses the seal, as any edit does. Files that linked to it are edited too, and lose theirs.</p>

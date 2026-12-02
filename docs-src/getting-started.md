@@ -385,7 +385,7 @@ search menu once `semantic: true` is set and `serve` is restarted.
 - **The model downloads once.** It is `BAAI/bge-small-en-v1.5`, about 65 MB, fetched into `~/.cache/bowerbird-mcp/models`.
   That download is the only network use in the whole tool: after it, searching runs on your machine and nothing leaves it.
 - **The first search takes a moment,** because every passage is embedded. On a large collection that takes minutes, and an
-  interrupted run resumes. `reindex` does it ahead of time (a good fit for a hook), and `reindex --info` shows what is held.
+  interrupted run resumes. `passages --index` does it ahead of time (a good fit for a hook), and `passages --index-info` shows what is held.
 - **It is an add-on, the `semantic` extra** (the `fastembed` library, about 150 MB), so the base install stays small. Ask for it
   with `uvx --from 'bowerbird-mcp[semantic]' bowerbird-mcp ...`, or install it once with
   `uv tool install 'bowerbird-mcp[semantic]'`. In a project's `.mcp.json`, put `"bowerbird-mcp[semantic]>=2,<3"` after `--from`.

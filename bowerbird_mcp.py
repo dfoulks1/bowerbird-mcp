@@ -62,8 +62,8 @@ def config_file(d: Path):
         raise SystemExit(f"error: {d / 'kbmcp.yaml'} is no longer read | fix: git mv kbmcp.yaml {CONFIG}")
     return None
 DEFAULTS: dict[str, typing.Any] = {  # bower.yaml keys beyond root, user and ai_producers; each is checked for type
-    "passages": True,  # false removes the passages and reindex tools
-    "format": "okf",  # okf: OKF bundles; markdown: any markdown folder (ADR, MADR); skos: SKOS thesauri; asciidoc: AsciiDoc files (passages and reindex only)
+    "passages": True,  # false removes the passages tool
+    "format": "okf",  # okf: OKF bundles; markdown: any markdown folder (ADR, MADR); skos: SKOS thesauri; asciidoc: AsciiDoc files (passages only)
     "hubs": True,  # concepts many others link to rank a little higher
     "semantic": False,  # also match by meaning (embeddings by fastembed, the `semantic` extra; the model downloads once, ~65 MB)
     "semantic_model": "BAAI/bge-small-en-v1.5",
@@ -72,7 +72,7 @@ DEFAULTS: dict[str, typing.Any] = {  # bower.yaml keys beyond root, user and ai_
     "index": ".bower/index.db",  # one SQLite file for passages, BM25, links and vectors; "" keeps it in memory
     "seal": {"exempt": [], "exempt_status": ["proposed", "draft"], "extensions": False, "quorum": 1, "count": False},  # `seal check=true` checks every file except the exempt; extensions: several signers and quorum
     "okf": {"records": "frontmatter"},  # where an OKF concept's reviews and facts live: frontmatter (`verified`, `sources`, as in 2.2) or files (the ledger and the blocks, like every other format; ADR-004)
-    "build": "auto",  # auto: passages keeps the index current; manual: only `reindex` does, passages just reads
+    "build": "auto",  # auto: passages keeps the index current; manual: only `passages --index` does, passages just reads
     "roles": ["read", "write", "structure", "lifecycle", "seal"],  # which roles the MCP server may offer; drop one to turn it off
     "about": ""}  # a sentence for the agent: what this collection holds (matters with several loaded)
 VECTOR_INDEXES = ("scan", "sqlite-vec", "hnsw")
@@ -156,7 +156,7 @@ ROLES = {  # who needs which tools; the MCP server offers the union of its roles
     "structure": {"archive", "bundles", "dirs", "ingest", "migrate", "move", "rename", "split", "unarchive", "web"},
     "write": {"fact", "fix", "lint", "new", "record", "set"},  # author a concept, and check it
     "seal": {"seal"},  # a human's review of a file, and the check that every required file has one
-    "lifecycle": {"baseline", "config", "create", "index", "factcheck", "provenance", "reindex",
+    "lifecycle": {"baseline", "config", "create", "index", "factcheck", "provenance",
                   "upgrade"}}  # each role is about a quarter of the tool descriptions (tests keep every tool in one)
 BUILTIN_KINDS = ("url", "mcp", "file", "internal", "key", "git", "until", "manual", "script", "end")  # names a `facts: types:` kind cannot take
 CONFIG_KEYS = {"user", "ai_producers", "bowers", "facts", *DEFAULTS}
@@ -212,7 +212,7 @@ EXAMPLE_CONFIG = """\
 # where every other format keeps them). `okf export --apply` moves what the frontmatter holds into the files first. Shared: only bower.yaml sets it.
 # okf: {records: frontmatter}
 
-# false removes the passages and reindex tools.
+# false removes the passages tool.
 # passages: true
 
 # What the folder holds. okf: OKF bundles. adr: ADR and MADR decision records (every markdown file is one, except
@@ -221,7 +221,7 @@ EXAMPLE_CONFIG = """\
 # SKOS thesauri as Turtle, RDF/XML, JSON-LD or N-Triples (*.ttl, *.rdf, *.jsonld, *.nt, *.n3; needs `pip install
 # rdflib`), one passage per concept. asciidoc: AsciiDoc (*.adoc, *.asciidoc), one passage per section. seal-only: any
 # text files (all but `seal.exempt`), nothing indexed or searched. No frontmatter is needed outside okf. Then a
-# server offers a few tools: skos and asciidoc passages, reindex and seal; markdown adds get, search, dirs, links, create
+# server offers a few tools: skos and asciidoc passages and seal; markdown adds get, search, dirs, links, create
 # and config; adr adds move; seal-only just seal. A hit is unverified until a human seals it.
 # format: okf
 
@@ -243,7 +243,7 @@ EXAMPLE_CONFIG = """\
 # The passage index: one SQLite file (a cache; safe to delete). "" keeps it in memory.
 # index: .bower/index.db
 
-# auto: passages keeps the index current. manual: only `reindex` does (a hook, say) and passages just reads.
+# auto: passages keeps the index current. manual: only `passages --index` does (a hook, say) and passages just reads.
 # build: auto
 """
 ENV_EXAMPLE = """\
@@ -266,7 +266,7 @@ ENV_EXAMPLE = """\
 # BOWERBIRD_ABOUT=Engineering runbooks and references.
 
 # Search. BOWERBIRD_SEMANTIC downloads a model once (~65 MB). BOWERBIRD_VECTOR_INDEX is scan, sqlite-vec or hnsw: it depends on
-# what is installed here. BOWERBIRD_BUILD=manual makes only `reindex` build the index (a hook, say).
+# what is installed here. BOWERBIRD_BUILD=manual makes only `passages --index` build the index (a hook, say).
 # BOWERBIRD_PASSAGES=true
 # BOWERBIRD_HUBS=true
 # BOWERBIRD_SEMANTIC=false
@@ -363,7 +363,7 @@ These tools edit Markdown in the working tree: read `git diff` before you commit
 | Repair a mechanical lint error | `fix` | hand edit |
 | Count the collection | `status` | |
 
-Rare, usually a human's call: `create`, `config`, `upgrade`, `baseline`, `heatmap`, `web`, `bundles`, `split`, `rename`, `ingest`, `unarchive`, `index`, `reindex`. Read the schema before use.
+Rare, usually a human's call: `create`, `config`, `upgrade`, `baseline`, `heatmap`, `web`, `bundles`, `split`, `rename`, `ingest`, `unarchive`, `index`. Read the schema before use.
 """
 
 
@@ -615,7 +615,7 @@ def formats_in_use() -> set:
 # markdown on top of that (it can read, follow links, see who edits what and be set up), asciidoc with the history view only,
 # and adr on top of markdown (it can also move a record).
 # Every other tool is written for OKF files; the command line still has them all.
-BASE = {"passages", "reindex", "seal"}
+BASE = {"passages", "seal"}
 MARKDOWN = BASE | {"get", "search", "dirs", "links", "list", "status", "heatmap", "create", "config", "new", "lint", "fact", "factcheck"}
 ADOC = BASE | {"heatmap"}
 TIERS = {"seal-only": {"seal"}, "skos": BASE, "asciidoc": ADOC, "markdown": MARKDOWN, "adr": MARKDOWN | {"move"}}
@@ -639,7 +639,7 @@ def user_id() -> str:
     return envvar("USER") or str(CFG.get("user") or "")
 
 
-VERSION = "2.3.4"  # keep equal to `version` in pyproject.toml (a test checks)
+VERSION = "2.3.5"  # keep equal to `version` in pyproject.toml (a test checks)
 OKF_VERSION = "0.2"
 RESERVED = ("index.md", "log.md")  # §3.1
 ARCHIVE = "archive"  # archive/: a collection within the collection, read-only, set apart from the live one
@@ -793,7 +793,6 @@ MCP_TEXT = {  # what the MCP server sends an agent for each tool, dense because 
     "provenance": "Fill a missing `generated: {by, at}` from git history (inferred). Files git does not know are listed in `unknown`; "
                   "apply=true asks the human. Never sets a human.",
     "record": "Append a dated log.md entry `* **<kind>**: <note>` (kinds: Update, Creation, Deprecation); link the concept so `log` finds it.",
-    "reindex": "Build, inspect (info) or delete (drop) the passage index; full starts over. Needed only when build is manual.",
     "rename": "Rename or move a whole bundle (`to`), rewriting links into it.",
     "seal": "Record a human's review of this exact file version: omit by= (the human is prompted and types their own id; show them the "
             "file first; never pass human:<id>). by=<tool>/<version> is a machine check, not a review. promote=true (draft to stable) "
@@ -2249,12 +2248,15 @@ CREATE INDEX chunks_key ON chunks(key);
 CREATE TABLE links(src TEXT, dst TEXT);
 CREATE INDEX links_src ON links(src);
 CREATE INDEX links_dst ON links(dst);
+CREATE TABLE skos_uri(key TEXT, uri TEXT, def INT);
+CREATE INDEX skos_uri_uri ON skos_uri(uri);
+CREATE INDEX skos_uri_key ON skos_uri(key);
 CREATE TABLE vec(id INTEGER PRIMARY KEY, v BLOB);
 CREATE TABLE info(k TEXT PRIMARY KEY, v TEXT);
 CREATE VIRTUAL TABLE fts USING fts5(body, head, top);"""  # fts rowid = chunks.id; v = float32 unit vector
 ANN_K = 500  # hnsw: candidates taken before the type, tag, dir and similarity filters
 HNSW: dict = {}  # (file, stamp) -> loaded hnswlib index
-INDEX_VERSION = 2  # 2: chunks overlap
+INDEX_VERSION = 3  # 2: chunks overlap; 3: skos_uri, so SKOS files link across files
 
 
 def index_path():
@@ -2272,15 +2274,21 @@ def universe(r=None) -> list:
     return list(dict.fromkeys([*live, *([r, *sorted(nested(r))] if r else [])]))
 
 
+def cache_dir(f: Path) -> None:
+    """Make the folder of a cache file (the passage index, the page index) and, when it is new and inside the collection, have it ignore itself in git:
+    these are local, per-checkout and rebuilt at any time, so they are never committed (like .git or .venv)."""
+    fresh = not f.parent.exists()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if fresh and f.parent != (base := CFG_DIR or ROOT) and inside(f.parent, base):
+        (f.parent / ".gitignore").write_text("*\n", encoding="utf-8")
+
+
 def index_db() -> sqlite3.Connection:
     """The passage index, `index` in bower.yaml (relative paths from bower.yaml's directory, else the
     collection root): passages, an FTS5 BM25 index, link counts and vectors in one SQLite file. A cache
     derived from the bundle, safe to delete; a new folder inside the collection ignores itself in git."""
     if f := index_path():
-        fresh = not f.parent.exists()
-        f.parent.mkdir(parents=True, exist_ok=True)
-        if fresh and f.parent != (base := CFG_DIR or ROOT) and inside(f.parent, base):
-            (f.parent / ".gitignore").write_text("*\n", encoding="utf-8")
+        cache_dir(f)
     con = sqlite3.connect(str(f) if f else ":memory:", timeout=30)
     try:
         if con.execute("PRAGMA user_version").fetchone()[0] != INDEX_VERSION:
@@ -2301,7 +2309,7 @@ def drop(con, keys) -> None:
         ids = [(i,) for (i,) in con.execute("SELECT id FROM chunks WHERE key = ?", (key,))]
         con.executemany("DELETE FROM fts WHERE rowid = ?", ids)
         con.executemany("DELETE FROM vec WHERE id = ?", ids)
-        for t, c in (("chunks", "key"), ("links", "src"), ("files", "key")):
+        for t, c in (("chunks", "key"), ("links", "src"), ("skos_uri", "key"), ("files", "key")):
             con.execute(f"DELETE FROM {t} WHERE {c} = ?", (key,))
 
 
@@ -2414,8 +2422,9 @@ def load_md(p: Path, b: Path, key: str, fmt: str):
 
 def load_skos(p: Path, b: Path, key: str, fmt: str):
     """(title, meta, tags, chunks, link targets) of a SKOS file: one passage per skos:Concept (its labels, notes and
-    neighbours), headed by its broader chain. shortcut: no links, so no hub boost, and a file that will not parse is
-    remembered but not indexed; upgrade when thesauri span several files."""
+    neighbours), headed by its broader chain. Its link targets are URIs, not files: `def:<uri>` for each concept and scheme it defines and `ref:<uri>` for each one it points at
+    (broader, narrower, related, a mapping, a scheme); `sync` joins them across files, so a concept another file refers to counts as a link to this one (the hub boost).
+    shortcut: a file that will not parse is remembered but not indexed."""
     try:
         import rdflib
         from rdflib.namespace import DCTERMS, RDF, RDFS, SKOS
@@ -2451,7 +2460,13 @@ def load_skos(p: Path, b: Path, key: str, fmt: str):
             rel_of("Related", {*g.objects(c, SKOS.related), *g.subjects(SKOS.related, c)})) if x]
         n = next((i for i, ln in enumerate(lines, 1) if local(c) and re.match(rf"\s*\S*{re.escape(local(c))}(?=[\s>;,.])", ln)), 1)  # Turtle subject line; 1 elsewhere
         out.append((" > ".join([title, *map(label, reversed(chain)), label(c)]), n, "\n".join(body) or label(c)))
-    return title, {"type": "skos", "title": title}, [], out, set()
+    defs = {*g.subjects(RDF.type, SKOS.Concept), *g.subjects(RDF.type, SKOS.ConceptScheme)}
+    refs = {o for s in defs for pr in map(SKOS.__getitem__, SKOS_LINKS) for o in g.objects(s, pr) if isinstance(o, rdflib.URIRef)} - defs
+    return title, {"type": "skos", "title": title}, [], out, {*(f"def:{u}" for u in defs if isinstance(u, rdflib.URIRef)), *(f"ref:{u}" for u in refs)}
+
+
+SKOS_LINKS = ("broader", "narrower", "related", "broaderTransitive", "narrowerTransitive", "exactMatch", "closeMatch", "broadMatch", "narrowMatch",
+              "relatedMatch", "inScheme", "topConceptOf", "hasTopConcept")  # the SKOS properties that point from one concept to another
 
 
 ADOC_ATTR = re.compile(r"^:([\w-]+):[ \t]*(.*)$")
@@ -2528,11 +2543,15 @@ def sync(con, roots, dry=False) -> int:
                 for head, line, body in cs:
                     c = con.execute("INSERT INTO chunks(key, line, heading, text) VALUES (?,?,?,?)", (key, line, head, body))
                     con.execute("INSERT INTO fts(rowid, body, head, top) VALUES (?,?,?,?)", (c.lastrowid, body, head, top))
-                con.executemany("INSERT INTO links VALUES (?,?)", [(key, d) for d in sorted(dst)])
+                con.executemany("INSERT INTO links VALUES (?,?)", [(key, d) for d in sorted(dst) if fmt != "skos"])
+                con.executemany("INSERT INTO skos_uri VALUES (?,?,?)", [(key, d[4:], d.startswith("def:")) for d in sorted(dst) if fmt == "skos"])
         gone = [k for k, (b, _) in known.items() if b in bundles and k not in seen]
         todo += len(gone)
         if not dry:
             drop(con, gone)
+            if todo:  # a SKOS file links to the file that defines a concept it points at: joined again, since either file may have changed
+                con.execute("DELETE FROM links WHERE src IN (SELECT DISTINCT key FROM skos_uri)")
+                con.execute("INSERT INTO links SELECT DISTINCT r.key, d.key FROM skos_uri r JOIN skos_uri d ON d.uri = r.uri AND d.def = 1 WHERE r.def = 0 AND r.key != d.key")
     return todo
 
 
@@ -2545,7 +2564,7 @@ def embed_missing(con, model: str) -> None:
         con.commit()
     todo = con.execute("SELECT c.id, c.heading, c.text FROM chunks c LEFT JOIN vec v ON v.id = c.id WHERE v.id IS NULL").fetchall()
     for i in range(0, len(todo), 64):
-        if CLI and len(todo) > 64:  # a first semantic run takes minutes; MCP clients get no progress (reindex is not async)
+        if CLI and len(todo) > 64:  # a first semantic run takes minutes; MCP clients get no progress (the index build is not async)
             print(f"embedding {i}/{len(todo)}", file=sys.stderr, flush=True)
         batch = todo[i:i + 64]
         for (id_, _, _), v in zip(batch, embedder(model)([f"{h}\n{t}" for _, h, t in batch])):
@@ -2613,8 +2632,8 @@ def nearest(con, qv, qn, mode: str) -> dict:
     return {int(i): 1 - float(d) for i, d in zip(labels[0], dist[0]) if 1 - d >= floor}
 
 
-def passages(query: str, type: str = "", tag: str = "", dir: str = "", limit: int = 8, offset: int = 0,
-             bundle: str = "") -> dict:
+def passages(query: str = "", type: str = "", tag: str = "", dir: str = "", limit: int = 8, offset: int = 0,
+             bundle: str = "", index: bool = False, reindex: bool = False, index_info: bool = False, drop_index: bool = False) -> dict:
     """The passages that best answer query, for you to read and cite. Each concept is cut into one
     passage per heading section (a long one is cut again, each piece repeating the last short paragraph of
     the one before; with format: skos each skos:Concept is a passage), ranked by BM25 (rarer words count more; any word may match, no stemming), with
@@ -2625,8 +2644,16 @@ def passages(query: str, type: str = "", tag: str = "", dir: str = "", limit: in
     §5.3), stale, links (inbound), text}. Answer from the text, cite the file and line, and say so when tier is
     unverified or stale. No hit: gap is true, so tell the user the collection has nothing, rather than guess.
     Filters as in search. Everything is indexed in one SQLite file (index in bower.yaml), updated from the
-    files that changed, or only by `reindex` when build is manual; semantic mode also
-    downloads its model once."""
+    files that changed, or only by index=true when build is manual; semantic mode also
+    downloads its model once.
+    No query, one of these instead (a cache; the bundle is never edited): index=true builds or refreshes the index
+    (only files that changed are read, so a hook can run it; the first semantic run takes minutes and resumes if
+    interrupted); reindex=true starts over; index_info=true reports the file, its size, files, passages, vectors,
+    model and `behind` (files changed since the last build); drop_index=true deletes the file."""
+    if (n := index + reindex + index_info + drop_index) > 1:
+        raise ValueError("index, reindex, index_info and drop_index together | fix: pass one")
+    if n:
+        return build_index(full=reindex, info=index_info, drop=drop_index)
     words = list(dict.fromkeys(re.findall(r"\w+", query.lower())))
     if not words:
         raise ValueError("empty query | fix: pass one or more words")
@@ -2637,9 +2664,9 @@ def passages(query: str, type: str = "", tag: str = "", dir: str = "", limit: in
         if not manual:
             sync(con, universe(r))
         elif not con.execute("SELECT 1 FROM files LIMIT 1").fetchone():
-            raise ValueError("no index yet (build is manual in bower.yaml) | fix: run `reindex`")
+            raise ValueError("no index yet (build is manual in bower.yaml) | fix: run `passages --index`")
         elif sem and (con.execute("SELECT v FROM info WHERE k = 'model'").fetchone() or [None])[0] != model:
-            raise ValueError(f"the index has no vectors for {model} | fix: run `reindex`")
+            raise ValueError(f"the index has no vectors for {model} | fix: run `passages --index`")
         ok = lambda b, rl, ty, tg: (b in scope and (not type or ty == type) and (not tag or tag in json.loads(tg))
                                     and (not dir or rl.startswith(dir.strip("/") + "/")))
         rows, lex = {}, {}
@@ -2702,13 +2729,13 @@ def seal_counts(keys) -> dict:
     return out
 
 
-def reindex(full: bool = False, info: bool = False, drop: bool = False) -> dict:
-    """Build, inspect or delete the passage index (`index` in bower.yaml). Default: build or refresh it from the
+def build_index(full: bool = False, info: bool = False, drop: bool = False) -> dict:
+    """Build, inspect or delete the passage index (`index` in bower.yaml); `passages --index`, `--reindex`, `--index-info` and `--drop-index` call it. Default: build or refresh it from the
     whole collection, and its vectors when semantic is on. Only files that changed since the last run are
     read, so it is cheap to run from a pre-commit, post-merge or post-checkout hook; the first semantic run
     embeds every passage and takes minutes (an interrupted run resumes). full=true starts over. info=true
     only reports: the file, its size, files, passages and vectors held, the model they came from, and `behind`
-    (files changed since the last build). drop=true deletes the file (a cache; reindex makes it again). Never
+    (files changed since the last build). drop=true deletes the file (a cache; `passages --index` makes it again). Never
     edits the bundle. Pick one of full, info and drop."""
     if (f := index_path()) is None:
         raise ValueError("`index` in bower.yaml is empty, so there is no file to keep | fix: give it a path")
@@ -2722,7 +2749,7 @@ def reindex(full: bool = False, info: bool = False, drop: bool = False) -> dict:
     t0, sem, model = time.monotonic(), OPTS["semantic"], OPTS["semantic_model"]
     if info:
         if not f.is_file():
-            return {"path": str(f), "exists": False, "fix": "run reindex to build it"}
+            return {"path": str(f), "exists": False, "fix": "run `passages --index` to build it"}
         try:
             with contextlib.closing(sqlite3.connect(f"file:{f}?mode=ro", uri=True)) as con:
                 n = lambda q: con.execute(q).fetchone()[0]
@@ -2732,7 +2759,7 @@ def reindex(full: bool = False, info: bool = False, drop: bool = False) -> dict:
                         "vectors": n("SELECT COUNT(*) FROM vec"), "vectors_model": m[0] if m else None,
                         "semantic": sem, "semantic_model": model, "vector_index": OPTS["vector_index"], "build": OPTS["build"], "behind": sync(con, universe(), dry=True)}
         except sqlite3.Error as e:
-            return {"path": str(f), "exists": True, "usable": False, "error": str(e), "fix": "run reindex full=true"}
+            return {"path": str(f), "exists": True, "usable": False, "error": str(e), "fix": "run `passages --reindex`"}
     if full:
         f.unlink(missing_ok=True)
         Path(str(f) + ".hnsw").unlink(missing_ok=True)
@@ -2803,7 +2830,31 @@ def config(apply: bool = False) -> dict:
 
 if OPTS["passages"]:  # the index is a derived cache; the bundle is never touched
     expose(read=True)(passages)
-    expose(idempotent=True)(reindex)
+
+
+def prompt_answer(question: str) -> str:
+    return ("Answer from the collection, not from memory. Call `passages` with the question, read the best hits, and answer only from their text. "
+            "Cite each claim as file:line. Say so when a hit's tier is unverified or stale. If `gap` is true, say the collection has nothing; do not guess.\n\n"
+            f"Question: {question}")
+
+
+def prompt_review_decision(file: str) -> str:
+    return (f"Read the decision record `{file}` with `get`. Summarize what it decides, the options it weighed and the tradeoffs, and name anything missing, "
+            "unclear or in conflict with another record. Leave it unsealed or `proposed`: never accept, seal or ratify it for a person and never pass `by=human:<id>`. "
+            "Tell them it is theirs to seal.")
+
+
+def prompt_check_facts(file: str = "") -> str:
+    return (f"Run `factcheck` ({'file: `' + file + '`' if file else 'the whole collection'}). Report each fact that is due or drifted: where it is, what it cites, and what changed. "
+            "Do not edit the source or the claim to make a check pass; say what a person should decide.")
+
+
+# A person picks one (a slash command in a client); the rules in BOWERBIRD.md and the tool texts still hold without it. A prompt is offered only when the tools it names are, so it never sends an agent nowhere.
+for _fn, _need, _about in ((prompt_answer, {"passages"}, "Answer a question from the collection and cite it."),
+                           (prompt_review_decision, {"get"}, "Read a decision record and say what it decides, without sealing it."),
+                           (prompt_check_facts, {"factcheck"}, "List the facts that are due or have drifted, and what each rests on.")):
+    if _need <= OFFERED:
+        mcp.prompt(name=_fn.__name__.removeprefix("prompt_"), description=_about)(_fn)
 
 
 @expose(read=True)
@@ -3482,17 +3533,17 @@ def reviews(d: dict, key: str, text: str, ledger: dict) -> tuple:
     return es, valid
 
 
-def page_state(file: str) -> dict:
+def page_state(file: str, led: dict | None = None) -> dict:
     """The review and the facts of one file as data, for a tool that draws its own badges (the Obsidian plugin, a site generator). seal: the state (`sealed`, `broken-seal` when it was edited
     since, `unsealed`, `derived`), who and when, every person whose seal of this version holds (with their comments), the quorum the policy asks for and the count when `seal.count` is on. facts:
-    one entry for each fact block, as `bowerbird_facts.render` gives them (kind, source, claim, line, state, metadata, due). Read-only; a hidden file or one outside the collection is refused."""
+    one entry for each fact block, as `bowerbird_facts.render` gives them (kind, source, claim, line, state, metadata, due). Read-only; a hidden file or one outside the collection is refused. led: `ledger_by_file()`, when the caller has it (a build over every file)."""
     p = confined(ROOT, file)
     key = os.path.relpath(p, ROOT)
     if not p.is_file() or p.is_symlink() or any(x.startswith(".") for x in Path(key).parts):
         raise ValueError(f"{file} is not a file of the collection | fix: pass its path from the collection root")
     if (text := read(p)) is None:
         raise ValueError(f"{file} is not UTF-8 text")
-    led = ledger_by_file()
+    led = ledger_by_file() if led is None else led
     es, valid = reviews(meta(text)[0] or {}, key, text, led)
     last = (valid or es or [{}])[-1]
     humans = {str(e["by"]): e for e in valid if str(e.get("by", "")).startswith("human:")}
@@ -3868,6 +3919,35 @@ async def seal(file: str = "", by: str = "", promote: bool = False, decision: st
     out = commit(r, {p: t}, True,
                  f"**Update**: Verified [{title_of(d, t, p)}](/{rel(p, r)}) by {by}.")
     return out | {"tier": trust_tier({"verified": es, **({"quorum_short": gap} if gap else {})})} | ({"quorum": gap} if gap else {})
+
+
+def scrape(files: list, by: str = "", apply: bool = False) -> list:
+    """A person's command (a terminal; `cli` refuses a pipe), never a tool: take a file's seals off, in the ledger or, for an OKF concept, its `verified` list. by=<id> takes only that
+    signer's (`human:ann`), else all. A `derived` mark (what a generator wrote) is not a seal and stays. Taking off a locking seal lifts the lock. Previews until apply.
+    [{file, removed: [{by, at}], lock_lifted, applied}]; a file with no seal is listed with an empty `removed`."""
+    out = []
+    for f in files:
+        p, r = locate(f, "")
+        key, okf = os.path.relpath(p, ROOT).replace(os.sep, "/"), fm_records(p)
+        text = read(p)
+        if okf:
+            if text is None:
+                raise ValueError(f"{f} is not readable text | fix: check the path")
+            es = [e for e in entries((meta(text)[0] or {}).get("verified")) if isinstance(e, dict)]
+        else:
+            es = [e for e in ledger_view().get(key, []) if not e.get("derived")]
+        gone = [e for e in es if not by or e.get("by") == by]
+        out.append({"file": key, "removed": [{"by": e.get("by"), "at": e.get("at")} for e in gone], "lock_lifted": any(e.get("lock") for e in gone) and len(gone) == len(es), "applied": False})
+        if not gone or not apply:
+            continue
+        keep = [e for e in es if e not in gone]
+        if okf:
+            commit(r, {p: put(text, "verified", keep, drop=not keep)}, True, f"**Update**: Scraped {len(gone)} seal(s) off [{key}](/{rel(p, r)}).")
+        else:
+            held = [e for e in ledger_view().get(key, []) if e.get("derived")]  # a generator's mark stays beside the seals
+            ledger_apply({key: [*held, *keep] or None})
+        out[-1]["applied"] = True
+    return out
 
 
 SIGN = "seal"
@@ -4431,12 +4511,14 @@ def build_info() -> dict:
 
 SERVE_HELP = """serve: the collection in a browser, for a person. Browse, search, edit and seal; no AI, no model calls.
 
-usage: bowerbird-mcp [--config FILE] serve start|stop|restart|status [port] [-f]
+usage: bowerbird-mcp [--config FILE] serve start|stop|restart|status [port] [-f] [--index|--reindex]
 
   start      run it in the background (-f keeps it in the foreground; ctrl-c stops it)
   stop       end it (nothing running is not an error)
   restart    stop what is found, then start
   status     is it running? exit 0 if so, 1 if not
+  --index    build or refresh the page index (.bower/pages.json) before starting, or alone: only changed files are read
+  --reindex  the same, starting over
   (none)     print this help
 
   port       default 26937 (BOWER on a phone keypad). status and stop take the same port as start.
@@ -5266,8 +5348,7 @@ EXAMPLES = {  # shown by `help <tool>` and on the docs site's Tools page
 }
 
 if OPTS["passages"]:
-    EXAMPLES["passages"] = ["passages 'how do we roll back a deploy' output=text", "passages rollback tag=ops limit=3"]
-    EXAMPLES["reindex"] = ["reindex output=text", "reindex info=true output=text", "reindex full=true", "reindex drop=true"]
+    EXAMPLES["passages"] = ["passages 'how do we roll back a deploy' output=text", "passages rollback tag=ops limit=3", "passages index=true", "passages reindex=true", "passages index_info=true output=text"]
 
 
 def conv(v: str, ann):
@@ -5350,7 +5431,9 @@ def help_text(full: bool) -> str:
     for g, ns in rows:
         if ns:
             out += [g] + [f"  {n:14} {one_line(REG[n])}" for n in ns] + [""]
-    out += ["  okf <verb>     move an OKF concept's reviews and sources between its frontmatter and the ledgers: export|import [path] [--apply] (a terminal; previews)",
+    out += ["  badge FILE     a status badge, drawn now from the ledger and never saved: [--kind seal|reviewers|facts] [--style flat|pill|wax] [-O svg|html|json]",
+            "  scrape FILE    take a file's seals off: [--by human:ID] [--apply] (a terminal; previews)",
+            "  okf <verb>     move an OKF concept's reviews and sources between its frontmatter and the ledgers: export|import [path] [--apply] (a terminal; previews)",
             "  serve <verb>   browse the collection in a browser: start|stop|restart|status [port] (26937; bare `serve` prints its help; needs bowerbird-mcp[serve])",
             "  help all       every command" if not full else "",
             "  help <tool>    its arguments and examples", "",
@@ -5486,14 +5569,53 @@ def cli(argv) -> int:
     if argv and argv[0] == "okf":  # a person's way of moving reviews and sources between an OKF concept's frontmatter and the ledgers; not a tool
         import bowerbird_okf
         return bowerbird_okf.main(sys.modules[__name__], argv[1:])
+    if argv and argv[0] == "badge":  # status badges as SVG for any site: a command, not a tool (an agent has no use for a picture)
+        import bowerbird_badge
+        return bowerbird_badge.main(sys.modules[__name__], argv[1:])
+    if argv and argv[0] == "scrape":  # a person's command like `okf`: it takes a seal off, so a pipe or an agent's shell does not run it
+        rest = argv[1:]
+        who = rest[rest.index("--by") + 1] if "--by" in rest and rest.index("--by") + 1 < len(rest) else ""
+        names = [a for i, a in enumerate(rest) if not a.startswith("-") and not (i and rest[i - 1] == "--by")]
+        if not names or "-h" in rest or "--help" in rest or ("--by" in rest and not who):
+            print("scrape: take a file's seals off (a person's command, at a terminal; it previews until --apply)\n\nusage: bowerbird-mcp scrape FILE... [--by human:ID] [--apply]\n\n"
+                  "  --by ID   take off only that signer's seal (default: every seal of the file)\n  --apply   do it (without it, only says what would go)\n\n"
+                  "A `derived` mark stays. Taking off a locking seal lifts the lock. Git has the old ledger.")
+            return 0 if not names and not rest or "-h" in rest or "--help" in rest else 2
+        if not at_terminal():
+            print("error: scrape is a person's command | fix: run it yourself at a terminal; a pipe or script cannot", file=sys.stderr)
+            return 2
+        try:
+            res = scrape(names, who, "--apply" in rest)
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        for x in res:
+            sign = ", ".join(f"{e['by']} ({e['at']})" for e in x["removed"]) or "no seal"
+            print(f"{x['file']}: {'scraped' if x['applied'] else 'would scrape' if x['removed'] else 'nothing to scrape'}: {sign}" + (" (the lock lifts)" if x["lock_lifted"] else ""))
+        if not any(x["applied"] for x in res) and any(x["removed"] for x in res):
+            print("previewed only | fix: add --apply")
+        return 0
     if argv and argv[0] == "serve":  # a human's browser front end to the tools, not an MCP tool
         import bowerbird_serve
-        rest = [a for a in argv[1:] if a not in ("-f", "--foreground")]
+        rest = [a for a in argv[1:] if a not in ("-f", "--foreground", "--index", "--reindex")]
+        build = "--reindex" if "--reindex" in argv[1:] else "--index" if "--index" in argv[1:] else ""
+        if build and rest and not rest[0].isdigit() and rest[0] not in ("start", "restart"):
+            print(f"error: serve {rest[0]} {build} | fix: --index and --reindex go with start, restart or alone", file=sys.stderr)
+            return 2
+        if build:  # the page index: built apart from the server, or just before it starts
+            try:
+                r = bowerbird_serve.build_pages(sys.modules[__name__], full=build == "--reindex")
+            except ValueError as e:
+                print(f"error: {e}", file=sys.stderr)
+                return 2
+            print(f"pages: {r['pages']} in {r['path']} ({r['seconds']}s)")
+            if not rest or rest[0].isdigit():
+                return 0
         port = int(rest[-1]) if rest and rest[-1].isdigit() else bowerbird_serve.PORT
         if not rest or rest[0].isdigit():  # a bare `serve` (or a bare port) says how to use it, and starts nothing
             print(SERVE_HELP)
             return 0
-        verb, fg = rest[0], len(rest) < len(argv) - 1
+        verb, fg = rest[0], any(a in ("-f", "--foreground") for a in argv[1:])
         acts = {"status": lambda: bowerbird_serve.status(port), "stop": lambda: bowerbird_serve.stop(port),
                 "start": lambda: bowerbird_serve.start(sys.modules[__name__], port, fg),
                 "restart": lambda: bowerbird_serve.restart(sys.modules[__name__], port, fg)}
@@ -5555,7 +5677,7 @@ def cli(argv) -> int:
                 elif not eq and "files" in params:
                     args.setdefault("files", []).append(a)
                 elif not eq and (kk := next((n for n, q in params.items() if n not in args and (
-                        q.default is q.empty or n in ("file", "path"))), None)):  # bare: the next required argument
+                        q.default is q.empty or n in ("file", "path", "query"))), None)):  # bare: the next required argument
                     args[kk] = conv(a, params[kk].annotation)
                 elif eq and k not in params and "fields" in params:  # set: any other key is frontmatter
                     try:

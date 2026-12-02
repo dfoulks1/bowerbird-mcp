@@ -344,11 +344,6 @@
     </li>
   
     <li class="nav-item">
-      <a class="nav-link py-1 px-0" href="#reindex">reindex</a>
-      
-    </li>
-  
-    <li class="nav-item">
       <a class="nav-link py-1 px-0" href="#rename">rename</a>
       
     </li>
@@ -1431,9 +1426,12 @@ bowerbird-mcp new runbooks/deploy --type Playbook --description 'How we deploy.'
 </table>
 <h2 id="passages">passages<a class="headerlink" href="#passages" title="Link to this section">#</a></h2>
 <p>Role: <code>read</code>. Offered by a server for: OKF, Markdown, ADR, SKOS, AsciiDoc.</p>
-<p>The passages that best answer query, for you to read and cite. Each concept is cut into one passage per heading section (a long one is cut again, each piece repeating the last short paragraph of the one before; with format: skos each skos:Concept is a passage), ranked by BM25 (rarer words count more; any word may match, no stemming), with the heading path, title, tags, type and description counting too. Concepts many others link to rank a little higher (hubs). With semantic on, passages are also matched by meaning (embeddings) and the two rankings are fused (vector_index in bower.yaml picks scan, sqlite-vec or hnsw). Each hit: {bundle, file, line, heading, match (percent of the best hit's score: the top hit is 100, so it says how the others compare, not how good the best one is), title, type, status, tier (trust, §5.3), stale, links (inbound), text}. Answer from the text, cite the file and line, and say so when tier is unverified or stale. No hit: gap is true, so tell the user the collection has nothing, rather than guess. Filters as in search. Everything is indexed in one SQLite file (index in bower.yaml), updated from the files that changed, or only by <code>reindex</code> when build is manual; semantic mode also downloads its model once.</p>
+<p>The passages that best answer query, for you to read and cite. Each concept is cut into one passage per heading section (a long one is cut again, each piece repeating the last short paragraph of the one before; with format: skos each skos:Concept is a passage), ranked by BM25 (rarer words count more; any word may match, no stemming), with the heading path, title, tags, type and description counting too. Concepts many others link to rank a little higher (hubs). With semantic on, passages are also matched by meaning (embeddings) and the two rankings are fused (vector_index in bower.yaml picks scan, sqlite-vec or hnsw). Each hit: {bundle, file, line, heading, match (percent of the best hit's score: the top hit is 100, so it says how the others compare, not how good the best one is), title, type, status, tier (trust, §5.3), stale, links (inbound), text}. Answer from the text, cite the file and line, and say so when tier is unverified or stale. No hit: gap is true, so tell the user the collection has nothing, rather than guess. Filters as in search. Everything is indexed in one SQLite file (index in bower.yaml), updated from the files that changed, or only by index=true when build is manual; semantic mode also downloads its model once. No query, one of these instead (a cache; the bundle is never edited): index=true builds or refreshes the index (only files that changed are read, so a hook can run it; the first semantic run takes minutes and resumes if interrupted); reindex=true starts over; index_info=true reports the file, its size, files, passages, vectors, model and <code>behind</code> (files changed since the last build); drop_index=true deletes the file.</p>
 <pre class="highlight"><code class="language-sh">bowerbird-mcp passages 'how do we roll back a deploy' -O text
-bowerbird-mcp passages rollback --tag ops --limit 3</code></pre>
+bowerbird-mcp passages rollback --tag ops --limit 3
+bowerbird-mcp passages --index
+bowerbird-mcp passages --reindex
+bowerbird-mcp passages --index-info -O text</code></pre>
 <table>
 <thead>
 <tr>
@@ -1448,7 +1446,7 @@ bowerbird-mcp passages rollback --tag ops --limit 3</code></pre>
 <td><code>query</code></td>
 <td><code>-q, --query QUERY</code></td>
 <td><code>str</code></td>
-<td>required</td>
+<td><code>''</code></td>
 </tr>
 <tr>
 <td><code>type</code></td>
@@ -1485,6 +1483,30 @@ bowerbird-mcp passages rollback --tag ops --limit 3</code></pre>
 <td><code>-B, --bundle BUNDLE</code></td>
 <td><code>str</code></td>
 <td><code>''</code></td>
+</tr>
+<tr>
+<td><code>index</code></td>
+<td><code>-i, --index</code></td>
+<td><code>bool</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>reindex</code></td>
+<td><code>-r, --reindex</code></td>
+<td><code>bool</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>index_info</code></td>
+<td><code>-I, --index-info</code></td>
+<td><code>bool</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>drop_index</code></td>
+<td><code>-D, --drop-index</code></td>
+<td><code>bool</code></td>
+<td><code>False</code></td>
 </tr>
 </tbody>
 </table>
@@ -1560,43 +1582,6 @@ bowerbird-mcp provenance --apply --attest</code></pre>
 <td><code>-b, --bundle BUNDLE</code></td>
 <td><code>str</code></td>
 <td><code>''</code></td>
-</tr>
-</tbody>
-</table>
-<h2 id="reindex">reindex<a class="headerlink" href="#reindex" title="Link to this section">#</a></h2>
-<p>Role: <code>lifecycle</code>. Offered by a server for: OKF, Markdown, ADR, SKOS, AsciiDoc.</p>
-<p>Build, inspect or delete the passage index (<code>index</code> in bower.yaml). Default: build or refresh it from the whole collection, and its vectors when semantic is on. Only files that changed since the last run are read, so it is cheap to run from a pre-commit, post-merge or post-checkout hook; the first semantic run embeds every passage and takes minutes (an interrupted run resumes). full=true starts over. info=true only reports: the file, its size, files, passages and vectors held, the model they came from, and <code>behind</code> (files changed since the last build). drop=true deletes the file (a cache; reindex makes it again). Never edits the bundle. Pick one of full, info and drop.</p>
-<pre class="highlight"><code class="language-sh">bowerbird-mcp reindex -O text
-bowerbird-mcp reindex --info -O text
-bowerbird-mcp reindex --full
-bowerbird-mcp reindex --drop</code></pre>
-<table>
-<thead>
-<tr>
-<th>Argument</th>
-<th>Flag</th>
-<th>Type</th>
-<th>Default</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>full</code></td>
-<td><code>-f, --full</code></td>
-<td><code>bool</code></td>
-<td><code>False</code></td>
-</tr>
-<tr>
-<td><code>info</code></td>
-<td><code>-i, --info</code></td>
-<td><code>bool</code></td>
-<td><code>False</code></td>
-</tr>
-<tr>
-<td><code>drop</code></td>
-<td><code>-d, --drop</code></td>
-<td><code>bool</code></td>
-<td><code>False</code></td>
 </tr>
 </tbody>
 </table>

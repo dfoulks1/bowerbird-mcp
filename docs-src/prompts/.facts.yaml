@@ -1,10 +1,10 @@
 # .facts.yaml: the last check of each fact block in these documents (`factcheck`). Commit it.
-- {file: fact-test.md, id: '10', kind: script, source: newtag, status: checked, method: baseline recorded, at: '2026-12-01T17:14:00Z', value: v2.3.3, fp: 7f59c96814c0}
-- {file: fact-test.md, id: '11', kind: internal, source: docs-src/agents.md, status: checked, method: same words, at: '2026-12-01T17:13:57Z', fp: 4b70315e0de2}
-- {file: fact-test.md, id: '2', kind: url, source: 'https://www.apache.org/legal/generative-tooling.html', status: checked, method: same words, at: '2026-12-01T17:22:25Z', fp: bba968efe5f0}
-- {file: fact-test.md, id: '3', kind: file, source: ../../bowerbird_mcp.py#L642, status: checked, method: same words, at: '2026-12-01T17:19:56Z', drifted_at: '2026-12-01T17:13:32Z', fp: be540f6ef1ae}
-- {file: fact-test.md, id: '4', kind: key, source: ../../pyproject.toml project.version, status: checked, method: same value, at: '2026-12-01T17:22:12Z', value: 2.3.4, fp: 8502415d125c}
-- {file: fact-test.md, id: '5', kind: key, source: ../../bower.yaml seal.extensions, status: checked, method: same value, at: '2026-12-01T17:13:34Z', value: 'true', fp: eee82f811bf9}
-- {file: fact-test.md, id: '6', kind: git, source: tag v2.3.0, status: checked, method: same value, at: '2026-12-01T17:13:35Z', value: 29b2ed434bc7b06b364ee29bdde460d5fc6cb88f, fp: 1039459d8d88}
-- {file: fact-test.md, id: '7', kind: git, source: file v2.2.0 docs-src/prompts/02-release-2.2.0.md, status: checked, method: same value, at: '2026-12-01T17:13:36Z', value: ecaf75b8e9b00b871ed78614e99c1603ae59ccec, fp: 9d6a637714f2}
-- {file: fact-test.md, id: '8', kind: until, source: '2026-12-31', status: checked, method: holds until 2026-12-31, at: '2026-12-01T17:13:37Z', fp: fd9b2f5931b1}
+- {file: fact-test.md, id: '10', kind: script, source: newtag, status: drifted, method: 'was ''v2.3.3'', now ''v2.3.4''', at: '2026-12-02T14:01:58Z', value: v2.3.3, drifted_at: '2026-12-02T14:01:58Z', fp: 7f59c96814c0}
+- {file: fact-test.md, id: '11', kind: internal, source: docs-src/agents.md, status: checked, method: same words, at: '2026-12-02T14:01:57Z', fp: 4b70315e0de2}
+- {file: fact-test.md, id: '2', kind: url, source: 'https://www.apache.org/legal/generative-tooling.html', status: checked, method: same words, at: '2026-12-02T14:01:57Z', fp: bba968efe5f0}
+- {file: fact-test.md, id: '3', kind: file, source: ../../bowerbird_mcp.py#L642, status: checked, method: same words, at: '2026-12-02T14:01:57Z', drifted_at: '2026-12-01T17:13:32Z', fp: fcb08c196afe}
+- {file: fact-test.md, id: '4', kind: key, source: ../../pyproject.toml project.version, status: drifted, method: 'was ''2.3.4'', now ''2.3.5''', at: '2026-12-02T14:01:58Z', value: 2.3.4, drifted_at: '2026-12-02T14:01:58Z', fp: 204c0431c631}
+- {file: fact-test.md, id: '5', kind: key, source: ../../bower.yaml seal.extensions, status: checked, method: same value, at: '2026-12-02T14:01:58Z', value: 'true', fp: eee82f811bf9}
+- {file: fact-test.md, id: '6', kind: git, source: tag v2.3.0, status: checked, method: same value, at: '2026-12-02T14:01:58Z', value: 29b2ed434bc7b06b364ee29bdde460d5fc6cb88f, fp: 1039459d8d88}
+- {file: fact-test.md, id: '7', kind: git, source: file v2.2.0 docs-src/prompts/02-release-2.2.0.md, status: checked, method: same value, at: '2026-12-02T14:01:58Z', value: ecaf75b8e9b00b871ed78614e99c1603ae59ccec, fp: 9d6a637714f2}
+- {file: fact-test.md, id: '8', kind: until, source: '2026-12-31', status: checked, method: holds until 2026-12-31, at: '2026-12-02T14:01:58Z', fp: fd9b2f5931b1}

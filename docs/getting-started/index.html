@@ -380,7 +380,7 @@
           </nav>
         
         <article><h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-24T00:25:53Z</p>
+<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-02T13:37:25Z</p>
 
 <p>This page turns an empty folder into a collection, then covers the command line, the browser, an AI assistant, search
 and sealing. You do not need any AI tooling to start, and nothing here sends your files anywhere.</p>
@@ -700,7 +700,7 @@ search menu once <code>semantic: true</code> is set and <code>serve</code> is re
 <li><strong>The model downloads once.</strong> It is <code>BAAI/bge-small-en-v1.5</code>, about 65 MB, fetched into <code>~/.cache/bowerbird-mcp/models</code>.
   That download is the only network use in the whole tool: after it, searching runs on your machine and nothing leaves it.</li>
 <li><strong>The first search takes a moment,</strong> because every passage is embedded. On a large collection that takes minutes, and an
-  interrupted run resumes. <code>reindex</code> does it ahead of time (a good fit for a hook), and <code>reindex --info</code> shows what is held.</li>
+  interrupted run resumes. <code>passages --index</code> does it ahead of time (a good fit for a hook), and <code>passages --index-info</code> shows what is held.</li>
 <li><strong>It is an add-on, the <code>semantic</code> extra</strong> (the <code>fastembed</code> library, about 150 MB), so the base install stays small. Ask for it
   with <code>uvx --from 'bowerbird-mcp[semantic]' bowerbird-mcp ...</code>, or install it once with
   <code>uv tool install 'bowerbird-mcp[semantic]'</code>. In a project's <code>.mcp.json</code>, put <code>"bowerbird-mcp[semantic]&gt;=2,&lt;3"</code> after <code>--from</code>.

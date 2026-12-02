@@ -397,22 +397,29 @@ bowerbird-mcp new runbooks/deploy --type Playbook --description 'How we deploy.'
 
 Role: `read`. Offered by a server for: OKF, Markdown, ADR, SKOS, AsciiDoc.
 
-The passages that best answer query, for you to read and cite. Each concept is cut into one passage per heading section (a long one is cut again, each piece repeating the last short paragraph of the one before; with format: skos each skos:Concept is a passage), ranked by BM25 (rarer words count more; any word may match, no stemming), with the heading path, title, tags, type and description counting too. Concepts many others link to rank a little higher (hubs). With semantic on, passages are also matched by meaning (embeddings) and the two rankings are fused (vector_index in bower.yaml picks scan, sqlite-vec or hnsw). Each hit: {bundle, file, line, heading, match (percent of the best hit's score: the top hit is 100, so it says how the others compare, not how good the best one is), title, type, status, tier (trust, §5.3), stale, links (inbound), text}. Answer from the text, cite the file and line, and say so when tier is unverified or stale. No hit: gap is true, so tell the user the collection has nothing, rather than guess. Filters as in search. Everything is indexed in one SQLite file (index in bower.yaml), updated from the files that changed, or only by `reindex` when build is manual; semantic mode also downloads its model once.
+The passages that best answer query, for you to read and cite. Each concept is cut into one passage per heading section (a long one is cut again, each piece repeating the last short paragraph of the one before; with format: skos each skos:Concept is a passage), ranked by BM25 (rarer words count more; any word may match, no stemming), with the heading path, title, tags, type and description counting too. Concepts many others link to rank a little higher (hubs). With semantic on, passages are also matched by meaning (embeddings) and the two rankings are fused (vector_index in bower.yaml picks scan, sqlite-vec or hnsw). Each hit: {bundle, file, line, heading, match (percent of the best hit's score: the top hit is 100, so it says how the others compare, not how good the best one is), title, type, status, tier (trust, §5.3), stale, links (inbound), text}. Answer from the text, cite the file and line, and say so when tier is unverified or stale. No hit: gap is true, so tell the user the collection has nothing, rather than guess. Filters as in search. Everything is indexed in one SQLite file (index in bower.yaml), updated from the files that changed, or only by index=true when build is manual; semantic mode also downloads its model once. No query, one of these instead (a cache; the bundle is never edited): index=true builds or refreshes the index (only files that changed are read, so a hook can run it; the first semantic run takes minutes and resumes if interrupted); reindex=true starts over; index_info=true reports the file, its size, files, passages, vectors, model and `behind` (files changed since the last build); drop_index=true deletes the file.
 
 ```sh
 bowerbird-mcp passages 'how do we roll back a deploy' -O text
 bowerbird-mcp passages rollback --tag ops --limit 3
+bowerbird-mcp passages --index
+bowerbird-mcp passages --reindex
+bowerbird-mcp passages --index-info -O text
 ```
 
 | Argument | Flag | Type | Default |
 |---|---|---|---|
-| `query` | `-q, --query QUERY` | `str` | required |
+| `query` | `-q, --query QUERY` | `str` | `''` |
 | `type` | `-t, --type TYPE` | `str` | `''` |
 | `tag` | `-g, --tag TAG` | `str` | `''` |
 | `dir` | `-d, --dir DIR` | `str` | `''` |
 | `limit` | `-l, --limit LIMIT` | `int` | `8` |
 | `offset` | `-o, --offset OFFSET` | `int` | `0` |
 | `bundle` | `-B, --bundle BUNDLE` | `str` | `''` |
+| `index` | `-i, --index` | `bool` | `False` |
+| `reindex` | `-r, --reindex` | `bool` | `False` |
+| `index_info` | `-I, --index-info` | `bool` | `False` |
+| `drop_index` | `-D, --drop-index` | `bool` | `False` |
 
 ## provenance
 
@@ -447,25 +454,6 @@ bowerbird-mcp record 'Reviewed the runbooks against the new pipeline.' --bundle 
 | `kind` | `-k, --kind KIND` | `str` | `'Update'` |
 | `dir` | `-d, --dir DIR` | `str` | `''` |
 | `bundle` | `-b, --bundle BUNDLE` | `str` | `''` |
-
-## reindex
-
-Role: `lifecycle`. Offered by a server for: OKF, Markdown, ADR, SKOS, AsciiDoc.
-
-Build, inspect or delete the passage index (`index` in bower.yaml). Default: build or refresh it from the whole collection, and its vectors when semantic is on. Only files that changed since the last run are read, so it is cheap to run from a pre-commit, post-merge or post-checkout hook; the first semantic run embeds every passage and takes minutes (an interrupted run resumes). full=true starts over. info=true only reports: the file, its size, files, passages and vectors held, the model they came from, and `behind` (files changed since the last build). drop=true deletes the file (a cache; reindex makes it again). Never edits the bundle. Pick one of full, info and drop.
-
-```sh
-bowerbird-mcp reindex -O text
-bowerbird-mcp reindex --info -O text
-bowerbird-mcp reindex --full
-bowerbird-mcp reindex --drop
-```
-
-| Argument | Flag | Type | Default |
-|---|---|---|---|
-| `full` | `-f, --full` | `bool` | `False` |
-| `info` | `-i, --info` | `bool` | `False` |
-| `drop` | `-d, --drop` | `bool` | `False` |
 
 ## rename
 

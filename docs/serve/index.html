@@ -234,6 +234,11 @@
     </li>
   
     <li class="nav-item">
+      <a class="nav-link py-1 px-0" href="#speed-and-the-page-index">Speed, and the page index</a>
+      
+    </li>
+  
+    <li class="nav-item">
       <a class="nav-link py-1 px-0" href="#what-you-see">What you see</a>
       
     </li>
@@ -282,7 +287,7 @@
           </nav>
         
         <article><h1 id="serve">Serve<a class="headerlink" href="#serve" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="edited">AI Generated, edited since its last human review</p>
+<p class="seal-badge" data-state="locked">AI Generated, Human Reviewed at: 2026-12-02T13:07:50Z · <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Locked</p>
 
 <p><code>serve</code> is Bowerbird in a browser, for a person. It browses a collection, searches it, edits it and seals it, with no AI
 involved: it makes no model calls, and nothing it writes is stamped as machine-written. It runs on your machine, on
@@ -316,6 +321,16 @@ another port.</p>
 server, so you never have to hunt for the process.</p>
 <p><strong>Restarting.</strong> Refresh the page to see changed files. Run <code>serve restart</code> after you change
 <code>bower.yaml</code> or update Bowerbird, because both are read once at start.</p>
+<h2 id="speed-and-the-page-index">Speed, and the page index<a class="headerlink" href="#speed-and-the-page-index" title="Link to this section">#</a></h2>
+<p>A page view in <code>serve</code> is fast on a large collection. On 2,000 pages (40 folders of 50), a page took 9.5 s in 2.3.4 and takes 0.1 s now, about 100 times faster. Two things did that.</p>
+<p><strong>Backlinks are worked out once.</strong> A page lists the pages that link to it. <code>serve</code> used to find them on every view, by resolving every link of every page against the filesystem (about 80,000 <code>resolve()</code> calls for 2,000 pages). It now builds the whole map once per scan, from plain strings, and a view only looks its page up. The map is rebuilt when a file, a ledger or the settings change, not on each request.</p>
+<p><strong>The page index.</strong> The first start still reads every file: its frontmatter, its seals, its links. The page index, <code>.bower/pages.json</code>, keeps that result per file (title, metadata, body, seal state, signers, lock, and the pages it links to), so a start reads only files whose size or modified time changed. Build it apart from the server:</p>
+<pre class="highlight"><code class="language-sh">uvx --from 'bowerbird-mcp[serve]' bowerbird-mcp serve --index      # build or refresh it, then exit
+bowerbird-mcp serve --reindex                                       # start over
+bowerbird-mcp serve start --index                                   # refresh it, then start</code></pre>
+<p>On the same 2,000 pages, the first request took 5 s before the index and 0.24 s after <code>serve --index</code> (1.9 s with no index, because the backlink map is the same either way).</p>
+<p>With <code>build: auto</code> (the default) <code>serve</code> refreshes the index by itself; with <code>build: manual</code> only <code>--index</code> does, and <code>serve</code> still shows the right pages (it reads what the index lacks). A change to a ledger, a <code>.facts.yaml</code>, a <code>bower.yaml</code> or the Bowerbird version drops the whole index.</p>
+<p><strong>It is local, and never committed.</strong> Like <code>.bower/index.db</code> (the search index, built by <code>passages --index</code>), the page index is a per-checkout cache: it lives in <code>.bower/</code>, which ignores itself in git, and it is safe to delete and rebuild at any time. Nothing in it is shared or authoritative; the files and the ledgers are. A central service (a wiki that serves many people) keeps its own indexes and does not read yours.</p>
 <h2 id="what-you-see">What you see<a class="headerlink" href="#what-you-see" title="Link to this section">#</a></h2>
 <ul>
 <li><strong>Left:</strong> the folder tree of the whole collection, with a dot on each page for its seal state (green sealed, amber

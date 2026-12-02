@@ -9,12 +9,14 @@ Needs `markdown` (pip install 'bowerbird-mcp[serve]').
 """
 import asyncio
 import datetime as dt
+import functools
 import hashlib
 import html
 import inspect
 import io
 import json
 import os
+import posixpath
 import re
 import secrets
 import signal
@@ -171,6 +173,165 @@ def restart(bb, port: int = PORT, foreground: bool = False) -> int:
     return start(bb, port, foreground)
 
 
+def resolve(src, url):
+    """The collection-relative path a link in page src points to, or None for an outside link. Plain strings, no filesystem: a stat per link made a page view take seconds.
+    shortcut: a link through a symlinked folder is not followed (serve never follows one)."""
+    if re.match(r"[a-z]+:", url):
+        return None
+    u = urllib.parse.unquote(url)
+    p = posixpath.normpath(u.lstrip("/") if url.startswith("/") else posixpath.join(posixpath.dirname(src), u))
+    return None if p == ".." or p.startswith("../") else p
+
+
+MAXSIZE = 512 * 1024  # seal-only files not shown (binary or oversized); the size cap in bytes
+PAGES_VERSION = 2  # the layout of pages.json
+
+
+def pages_file(bb):
+    """The page index, beside the passage index (`index` in bower.yaml): what `serve` shows per file, so a start need not read them all. None when the passage index is in memory."""
+    f = bb.index_path()
+    return f.with_name("pages.json") if f else None
+
+
+def pages_sig(bb) -> str:
+    """What every page depends on besides its own file: the version, the settings, and every ledger, facts file and bower.yaml. Any change drops the whole index."""
+    h = hashlib.sha256(json.dumps([bb.VERSION, bb.CFG], default=str, sort_keys=True).encode())
+    for dp, dn, fn in os.walk(bb.ROOT):
+        dn[:] = sorted(x for x in dn if not x.startswith("."))
+        for f in sorted(fn):
+            if f in (bb.LEDGER, bb.CONFIG, ".facts.yaml"):
+                h.update(os.path.join(dp, f).encode() + Path(dp, f).read_bytes())
+    return h.hexdigest()
+
+
+def pages_load(bb, sig) -> dict:
+    """{rel: {"st": [size, mtime_ns], "rec": page}} from the file; {} when it is missing, unreadable or built for other settings."""
+    try:
+        d = json.loads(pages_file(bb).read_text(encoding="utf-8"))
+        return d["files"] if d["v"] == PAGES_VERSION and d["sig"] == sig else {}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
+def pages_save(bb, sig, files) -> None:
+    f = pages_file(bb)
+    bb.cache_dir(f)
+    tmp = f.with_name(f.name + f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps({"v": PAGES_VERSION, "sig": sig, "files": files}, default=str), encoding="utf-8")
+    os.replace(tmp, f)  # never half written: a reader sees the old file or the new one
+    # shortcut: a date in a page's metadata comes back from the file as text; the page shows the same
+
+
+def lock_of(bb, es, valid):
+    """"on" while a locking seal holds, "broken" when a locked file was changed, else "" (a seal-only page too, not only a markdown one)."""
+    return "on" if bb.seal_mod() and bb.seal_mod().locked(valid) else "broken" if any(e.get("lock") for e in es) and not valid else ""
+
+
+def md_files(root):
+    """Every .md under the collection, sorted, hidden folders not entered (a .venv or .git can hold thousands)."""
+    out = []
+    for dp, dn, fn in os.walk(root):
+        dn[:] = [x for x in dn if not x.startswith(".")]
+        out += [Path(dp, f) for f in fn if f.endswith(".md")]
+    return sorted(out)
+
+
+def md_page(bb, p, key, ledger):
+    """The page record of one markdown file (None when it is not text): its metadata, body, seal state and the pages it links to."""
+    text = bb.read(p)
+    if text is None:
+        return None
+    fm = bb.meta(text)[0]
+    d = fm or {}
+    es, valid = bb.reviews(d, key, text, ledger)
+    last = (valid or es or [{}])[-1]
+    ext, quorum = bb.seal_ext(p)
+    humans = {str(e["by"]): e for e in valid if str(e.get("by", "")).startswith("human:")}  # who holds this exact version, each once
+    return {"title": bb.title_of(d, text, p), "meta": d, "fm": fm is not None, "body": bb.split(text)[1],
+            "signers": [(k.removeprefix("human:"), v.get("comment", "")) for k, v in humans.items()],
+            "signed": f"{len(humans)} of {quorum}" if ext else "",
+            "state": "derived" if bb.derived(p, ledger) else ("exempt" if bb.exempt_file(p) else "unsealed") if not es else "sealed" if valid else "broken-seal",
+            "by": last.get("by", ""), "at": last.get("at", ""),
+            "lock": lock_of(bb, es, valid),
+            "out": sorted({t for link in LINK.findall(bb.split(text)[1]) if (t := resolve(key, link)) is not None and t != key})}  # who it links to: the page index holds the links, so no start re-reads a body for them
+
+
+def code_page(bb, p, key, made, ledger):
+    """The page record of a seal-only file (read-only, with its whole text); None for a binary one. made: a generator recorded it as built from the code."""
+    text = bb.read(p)
+    if text is None:
+        return None
+    es, valid = bb.reviews({}, key, text, ledger)
+    last = (valid or es or [{}])[-1]
+    return {"title": key, "meta": {}, "fm": False, "body": "", "code": True, "text": text,
+            "state": "derived" if made else ("exempt" if bb.exempt_file(p) else "unsealed") if not es else "sealed" if valid else "broken-seal",
+            "by": last.get("by", ""), "at": last.get("at", ""), "lock": lock_of(bb, es, valid)}
+
+
+def scan_pages(bb, write: bool | None = None, full: bool = False):
+    """(rel path -> {title, meta, body, state, by, at}, the files left out), with seals checked by bowerbird's own hash and ledger.
+    A file whose size and mtime match the page index is not read again. write: save the index afterwards (default: when `build` is auto and a file was read);
+    full: ignore what the index holds."""
+    ROOT = bb.ROOT
+    try:
+        ledger = bb.ledger_by_file()
+    except ValueError:
+        ledger = {}
+    sig, held, kept = pages_sig(bb) if pages_file(bb) else "", {}, {}  # kept: what the index will hold (markdown pages)
+    if sig and not full:
+        held = pages_load(bb, sig)
+    docs, skip, nread = {}, set(), 0
+
+    def mine(key, p, make):
+        """The page for p: from the index when its size and mtime still match, else made (and counted as read)."""
+        nonlocal nread
+        st = p.stat()
+        mark = [st.st_size, st.st_mtime_ns]
+        if (h := held.get(key)) and h.get("st") == mark:
+            rec = h["rec"]
+        else:
+            rec, nread = make(), nread + 1
+        kept[key] = {"st": mark, "rec": rec}
+        return rec
+
+    for p in md_files(ROOT):
+        rel = p.relative_to(ROOT)
+        if p.is_symlink() or any(part.startswith(".") for part in rel.parts):  # never follow a link, never show a dotfile
+            continue
+        key = rel.as_posix()
+
+        if rec := mine(key, p, functools.partial(md_page, bb, p, key, ledger)):
+            docs[key] = rec
+    for p, made in [(q, False) for q in bb.sealonly_files()] + [(q, True) for q in bb.derived_files(ledger)]:  # seal-only files: a page each, read-only; derived ones are marked, not sealed
+        rel = p.relative_to(ROOT)
+        key = rel.as_posix()
+        if made and key in docs:
+            continue
+        if p.is_symlink() or any(part.startswith(".") for part in rel.parts):  # sealable from the CLI, not shown here
+            continue
+        if p.stat().st_size > MAXSIZE:
+            skip.add(key)
+            continue
+
+        if rec := code_page(bb, p, key, made, ledger):  # a code page holds the whole text, so it is read each time and kept out of the index
+            docs[key] = rec
+        else:
+            skip.add(key)
+    if sig and (write if write is not None else bb.OPTS["build"] == "auto" and (nread or set(held) != set(kept))):
+        pages_save(bb, sig, kept)
+    return docs, skip
+
+
+def build_pages(bb, full: bool = False) -> dict:
+    """`serve --index` (full: `--reindex`): build or refresh the page index now, apart from the server. Only files changed since the last build are read."""
+    if not pages_file(bb):
+        raise ValueError("`index` in bower.yaml is empty, so there is no file to keep | fix: give it a path")
+    os.chdir(bb.ROOT)
+    t0 = time.monotonic()
+    docs, skip = scan_pages(bb, write=True, full=full)
+    return {"path": str(pages_file(bb)), "pages": len(docs), "left_out": len(skip), "seconds": round(time.monotonic() - t0, 2)}
+
+
 def run(bb, port: int = PORT, foreground: bool = False) -> int:
     """Serve the collection kb (the bowerbird_mcp module) on localhost:port, in the background unless foreground."""
     # kb is the bowerbird_mcp module, passed in by its `serve` command.
@@ -182,16 +343,11 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
     ROOT = bb.ROOT
     REPO = bb.web_base(ROOT)  # the repository's web address, when the collection is in a git work tree with a web remote
     SKIP: list = [set()]
-    MAXSIZE = 512 * 1024  # seal-only files not shown (binary or oversized); the size cap in bytes
     os.chdir(ROOT)  # tools default to the bundle around the working directory: serve means the whole collection, wherever it was started
     href = lambda rel: "/" + urllib.parse.quote(rel)
     esc = html.escape
 
-    def lock_of(es, valid):
-        """"on" while a locking seal holds, "broken" when a locked file was changed, else "" (a seal-only page too, not only a markdown one)."""
-        return "on" if bb.seal_mod() and bb.seal_mod().locked(valid) else "broken" if any(e.get("lock") for e in es) and not valid else ""
-
-    memo: list = [None, None, None]  # [signature, docs, tree]
+    memo: list = [None, None, None, None]  # [signature, docs, tree, who links to each page]
 
     def stamp():
         """Entry count and newest mtime under the collection (hidden folders left out, ledgers and config kept): any edit, seal, add or removal changes it."""
@@ -205,14 +361,6 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                     continue
                 n, m = n + bool(f) + 1, max(m, st.st_mtime_ns)
         return n, m
-
-    def md_files():
-        """Every .md under the collection, sorted, hidden folders not entered (a .venv or .git can hold thousands)."""
-        out = []
-        for dp, dn, fn in os.walk(ROOT):
-            dn[:] = [x for x in dn if not x.startswith(".")]
-            out += [Path(dp, f) for f in fn if f.endswith(".md")]
-        return sorted(out)
 
     def build_tree():
         """{folder/: {...}, file: rel path}: what the left pane shows; no hidden folder, no link."""
@@ -228,58 +376,16 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                     node[f] = "/".join((*rel, f))
         return tree
 
+    def scan_all():
+        docs, SKIP[0] = scan_pages(bb)  # one assignment, so a request in another thread never sees SKIP half built
+        return docs
+
     def scan():
         """The pages, rebuilt only when `stamp()` moved. shortcut: a file replaced by an older one with the same count goes unseen, restart serve."""
         sig = stamp()
         if memo[0] != sig:
-            memo[:] = [sig, scan_all(), build_tree()]
+            memo[:] = [sig, scan_all(), build_tree(), None]
         return memo[1]
-
-    def scan_all():
-        """rel path -> {title, meta, body, state, by, at}, with seals checked by bowerbird's own hash and ledger."""
-        try:
-            ledger = bb.ledger_by_file()
-        except ValueError:
-            ledger = {}
-        docs = {}
-        skip = set()
-        for p in md_files():
-            rel = p.relative_to(ROOT)
-            if p.is_symlink() or any(part.startswith(".") for part in rel.parts):  # never follow a link, never show a dotfile
-                continue
-            key, text = rel.as_posix(), bb.read(p)
-            if text is None:
-                continue
-            fm = bb.meta(text)[0]
-            d = fm or {}
-            es, valid = bb.reviews(d, key, text, ledger)
-            last = (valid or es or [{}])[-1]
-            ext, quorum = bb.seal_ext(p)
-            humans = {str(e["by"]): e for e in valid if str(e.get("by", "")).startswith("human:")}  # who holds this exact version, each once
-            docs[key] = {"title": bb.title_of(d, text, p), "meta": d, "fm": fm is not None, "body": bb.split(text)[1],
-                         "signers": [(k.removeprefix("human:"), v.get("comment", "")) for k, v in humans.items()],
-                         "signed": f"{len(humans)} of {quorum}" if ext else "",
-                         "state": "derived" if bb.derived(p, ledger) else ("exempt" if bb.exempt_file(p) else "unsealed") if not es else "sealed" if valid else "broken-seal",
-                         "by": last.get("by", ""), "at": last.get("at", ""),
-                         "lock": lock_of(es, valid)}
-        for p, made in [(q, False) for q in bb.sealonly_files()] + [(q, True) for q in bb.derived_files(ledger)]:  # seal-only files: a page each, read-only; derived ones are marked, not sealed
-            rel = p.relative_to(ROOT)
-            key = rel.as_posix()
-            if made and key in docs:
-                continue
-            if p.is_symlink() or any(part.startswith(".") for part in rel.parts):  # sealable from the CLI, not shown here
-                continue
-            text = bb.read(p) if p.stat().st_size <= MAXSIZE else None
-            if text is None:  # binary or over the cap: not listed, not shown
-                skip.add(key)
-                continue
-            es, valid = bb.reviews({}, key, text, ledger)
-            last = (valid or es or [{}])[-1]
-            docs[key] = {"title": key, "meta": {}, "fm": False, "body": "", "code": True, "text": text,
-                         "state": "derived" if made else ("exempt" if bb.exempt_file(p) else "unsealed") if not es else "sealed" if valid else "broken-seal",
-                         "by": last.get("by", ""), "at": last.get("at", ""), "lock": lock_of(es, valid)}
-        SKIP[0] = skip  # one assignment, so a request in another thread never sees it half built
-        return docs
 
     def code_html(name, text):
         """A file read-only, numbered: pygments picks the lexer by file name when it is installed, else plain."""
@@ -303,14 +409,16 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
         return f"<style>{css}.highlight pre{{background:none}}.linenos{{color:var(--mut);margin-right:1em;user-select:none}}</style>" + pygments.highlight(
             text, lexer, HtmlFormatter(linenos="inline"))
 
-    def resolve(src, url):
-        if re.match(r"[a-z]+:", url):
-            return None
-        base = ROOT if url.startswith("/") else (ROOT / src).parent
-        try:
-            return (base / urllib.parse.unquote(url).lstrip("/")).resolve().relative_to(ROOT).as_posix()
-        except ValueError:
-            return None
+    def linked_from(rel):
+        """The pages that link to rel, in page order. The map is built once per scan, not once per page view."""
+        docs = scan()
+        if memo[3] is None:
+            m: dict = {}
+            for src, o in docs.items():
+                for t in o.get("out", ()):
+                    m.setdefault(t, []).append(src)
+            memo[3] = m
+        return memo[3].get(rel, [])
 
     def badge(d):
         word = {"sealed": "sealed", "broken-seal": "seal broken by edit", "unsealed": "unsealed", "derived": "derived from the code", "exempt": "intentionally unreviewed"}[d["state"]]
@@ -397,7 +505,7 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                                     "extra": "tags: " + ", ".join(hit), "text": str((x.meta or {}).get("description") or "")})
                 return sorted(out, key=lambda h: h["path"])[:50], ""
             if mode == "semantic" and not bb.OPTS["semantic"]:
-                return [], "meaning search is off | fix: set `semantic: true` in bower.yaml (it needs the `semantic` extra: bowerbird-mcp[semantic]), then reindex"
+                return [], "meaning search is off | fix: set `semantic: true` in bower.yaml (it needs the `semantic` extra: bowerbird-mcp[semantic]), then run `passages --reindex`"
             with LOCK:  # passages reads one global switch: keyword mode turns it off for this call
                 keep = bb.OPTS["semantic"]
                 bb.OPTS["semantic"] = keep and mode == "semantic"
@@ -586,7 +694,7 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                 f'<div class=bar><button class="go hot">Save</button><a href="/">Cancel</a></div></form>')
 
     def backlinks(docs, key):
-        return [src for src, o in docs.items() if src != key and src.rsplit("/", 1)[-1] not in ("index.md", "log.md") and any(resolve(src, link) == key for link in LINK.findall(o["body"]))]
+        return [src for src, o in docs.items() if src != key and src.rsplit("/", 1)[-1] not in ("index.md", "log.md") and key in o.get("out", ())]
 
     def seal_dialog(key):
         """The modal: what seal's MCP prompt shows, and asks the same two things (confirm, and your id)."""
@@ -938,10 +1046,7 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                 F = bb.facts_mod()
                 shown, fact_entries = F.render(d["body"], (ROOT / rel).parent, Path(rel).name) if F and F.has_facts(d["body"]) else (d["body"], [])
                 htm = md.convert(shown)  # a fact block is its claim and a badge of its last check; the badge links to the Facts tab
-                out, back = [], []
-                for src, o in docs.items():
-                    if src != rel and src not in back and any(resolve(src, link) == rel for link in LINK.findall(o["body"])):
-                        back.append(src)
+                out, back = [], linked_from(rel)
                 for link in LINK.findall(d["body"]):
                     t = resolve(rel, link)
                     if t is not None and t not in out:

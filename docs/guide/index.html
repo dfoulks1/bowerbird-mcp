@@ -504,7 +504,7 @@ neither overwrites a file. The old <code>BOWERBIRD_ROOT</code> variable is gone 
 <pre class="highlight"><code class="language-yaml">about: Engineering runbooks.   # shown to the agent; tells collections apart
 user: your-id         # your id in confirmation prompts: personal, prefer BOWERBIRD_USER in .env
 ai_producers: [zed]   # extra AI names for the provenance check (BOWERBIRD_AI_PRODUCERS)
-passages: true        # false removes the passages and reindex tools
+passages: true        # false removes the passages tool
 format: okf           # okf | adr | markdown | skos | asciidoc | seal-only, or an add-on's: obsidian | foam | dendron | logseq (see Formats)
 hubs: true            # concepts many others link to rank a little higher
 semantic: false       # also match by meaning (see Reading the collection)
@@ -512,7 +512,7 @@ semantic_model: BAAI/bge-small-en-v1.5
 min_similarity: 0.6   # how close in meaning a passage must be
 vector_index: scan    # scan | sqlite-vec | hnsw: how semantic search finds neighbours
 index: .bower/index.db   # one SQLite file: passages, BM25, links, vectors; "" = memory
-build: auto           # auto: passages keeps the index current; manual: only `reindex`
+build: auto           # auto: passages keeps the index current; manual: only `passages --index`
 roles: [read, write, structure, lifecycle, seal]   # roles the server may offer (see Register)
 seal: {exempt: [], exempt_status: [proposed, draft]}   # files seal check leaves out (see Sealing)
 okf: {records: frontmatter}   # frontmatter | files (ADR-004)</code></pre>
@@ -533,16 +533,16 @@ gets a first bundle.</p>
 <h3 id="the-index">The index<a class="headerlink" href="#the-index" title="Link to this section">#</a></h3>
 <p>With no <code>bower.yaml</code> the defaults apply. The index is a cache derived from
 the concepts: safe to delete, never committed (a new <code>.bower/</code> folder ignores
-itself). To build it apart from the server, run <code>reindex</code> (incremental: only
+itself). To build it apart from the server, run <code>passages --index</code> (incremental: only
 changed files are read) and set <code>build: manual</code>, so <code>passages</code> only reads it:</p>
-<pre class="highlight"><code class="language-sh">uvx bowerbird-mcp reindex output=text     # first semantic run embeds everything: minutes, once</code></pre>
+<pre class="highlight"><code class="language-sh">uvx bowerbird-mcp passages --index      # first semantic run embeds everything: minutes, once</code></pre>
 <pre class="highlight"><code class="language-yaml"># .pre-commit-config.yaml: refresh after you commit and after pulls
 repos:
   - repo: local
     hooks:
-      - id: bowerbird-reindex
-        name: Bowerbird reindex
-        entry: uvx bowerbird-mcp reindex
+      - id: bowerbird-index
+        name: Bowerbird index
+        entry: uvx bowerbird-mcp passages --index
         language: system
         pass_filenames: false
         always_run: true
@@ -729,7 +729,7 @@ file's <code>bower.yaml</code> (the root is one, named by its folder), and the p
 <code>?lines=10-20</code> for only those lines. They need the <code>read</code> role, and a dotfile, a link or a path outside the collection is refused.
 <code>bowerbird://agent-rules</code> is the agent rules, and <code>okf://spec</code> the OKF specification (in a checkout).</p>
 <h3 id="roles-a-smaller-tool-list-per-agent">Roles: a smaller tool list per agent<a class="headerlink" href="#roles-a-smaller-tool-list-per-agent" title="Link to this section">#</a></h3>
-<p>All 34 tools cost an agent about 3,700 tokens of schema (an estimate: each tool's name, description and argument
+<p>All 33 tools cost an agent about 3,700 tokens of schema (an estimate: each tool's name, description and argument
 schema as the client receives them, in characters divided by four); the first four roles are each about a quarter of that, and <code>seal</code> is one tool. Register the same
 script more than once, each with a role (<code>--role</code>, or <code>BOWERBIRD_ROLE</code>; several with
 commas), and each server offers only that role's tools:</p>
@@ -759,8 +759,8 @@ commas), and each server offers only that role's tools:</p>
 </tr>
 <tr>
 <td><code>lifecycle</code></td>
-<td>keep it current: <code>baseline</code> <code>config</code> <code>create</code> <code>factcheck</code> <code>index</code> <code>provenance</code> <code>reindex</code> <code>upgrade</code></td>
-<td>8, ~880 tokens</td>
+<td>keep it current: <code>baseline</code> <code>config</code> <code>create</code> <code>factcheck</code> <code>index</code> <code>provenance</code> <code>upgrade</code></td>
+<td>7, ~880 tokens</td>
 </tr>
 <tr>
 <td><code>seal</code></td>
@@ -897,12 +897,12 @@ uv run bowerbird_mcp.py get runbooks/deploy.md output=text</code></pre>
   type, tag and dir filters). No hit
   returns <code>gap: true</code>: say the collection has nothing, don't guess. Passages
   are indexed in one SQLite file (<code>index</code> in <code>bower.yaml</code>), updated from the
-  files that changed. <code>reindex</code> builds it ahead of time, for a hook, and with
-  <code>build: manual</code> <code>passages</code> only reads it; <code>reindex info=true</code> reports what it
-  holds and how far behind it is, <code>drop=true</code> deletes it. <code>passages: false</code> removes
-  both tools.</li>
+  files that changed. <code>passages --index</code> builds it ahead of time, for a hook, and with
+  <code>build: manual</code> <code>passages</code> only reads it; <code>--reindex</code> starts over,
+  <code>--index-info</code> reports what it holds and how far behind it is, <code>--drop-index</code>
+  deletes it. <code>passages: false</code> removes the tool.</li>
 </ul>
-<pre class="highlight"><code class="language-sh">uv run bowerbird_mcp.py reindex output=text
+<pre class="highlight"><code class="language-sh">uv run bowerbird_mcp.py passages --index
 uv run bowerbird_mcp.py passages 'how do we roll back a deploy' output=text</code></pre>
 <ul>
 <li><code>web</code> maps links and citations: bundles at the collection root, concepts
@@ -938,7 +938,7 @@ uv run bowerbird_mcp.py passages 'how do we roll back a deploy' output=text</cod
   nothing, and a file that does not parse is skipped without an error. With
   <code>format: asciidoc</code>, <code>include::</code> is not followed, and <code>move</code> is not offered.</li>
 <li><code>passages</code> has no stemming ("rolling" will not match "roll"), and with
-  <code>build: manual</code> it does not notice files changed since the last <code>reindex</code>.
+  <code>build: manual</code> it does not notice files changed since the last <code>passages --index</code>.
   Semantic search downloads its model (~65 MB) once into
   <code>~/.cache/bowerbird-mcp/models</code>. <code>fastembed</code> and its dependencies (about 150 MB) are the
   <code>semantic</code> extra, not part of the base install: <code>uv tool install 'bowerbird-mcp[semantic]'</code>, or

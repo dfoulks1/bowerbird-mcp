@@ -13,6 +13,8 @@ An agent can read the same rules from the server, with nothing written to the re
 - the MCP resource `bowerbird://agent-rules`, for a client that lists or attaches resources;
 - the MCP prompt `rules`, which a client such as Claude Code offers as a slash command (`/mcp__bowerbird__rules`).
 
+Three more prompts are for a person to pick (each is offered only when the tools it uses are): `answer` (a question: answer from `passages`, cite file and line, say so on a `gap`), `review_decision` (a file: say what a decision record decides, and leave it unsealed, since a person seals it) and `check_facts` (a file, or none: report what is due or drifted, and change nothing to make a check pass). In Claude Code they are `/mcp__bowerbird__answer` and so on.
+
 Both serve the text that ships in the installed package, so they match the version that is running, including under `uvx`.
 Neither is read unprompted by every agent. To make one read them, put a line in its own instructions, such as "Read
 `bowerbird://agent-rules` before writing or sealing."
@@ -139,7 +141,7 @@ These tools edit Markdown in the working tree: read `git diff` before you commit
 | Repair a mechanical lint error | `fix` | hand edit |
 | Count the collection | `status` | |
 
-Rare, usually a human's call: `create`, `config`, `upgrade`, `baseline`, `heatmap`, `web`, `bundles`, `split`, `rename`, `ingest`, `unarchive`, `index`, `reindex`. Read the schema before use.
+Rare, usually a human's call: `create`, `config`, `upgrade`, `baseline`, `heatmap`, `web`, `bundles`, `split`, `rename`, `ingest`, `unarchive`, `index`. Read the schema before use.
 ````
 
 ## Related

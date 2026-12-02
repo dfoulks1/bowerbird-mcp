@@ -40,6 +40,38 @@ A page sealed by several people says so: `AI Generated, Human Reviewed at: <date
 `bowerbird_facts.render(markdown, folder, name)` returns the page with its badges and the entries as data, and `bowerbird_facts.bibliography(entries)` the HTML. They are what the hook and
 [`serve`](serve.md) both call, so a script for another site generator can use them too.
 
+## Badges for any site or README
+
+`bowerbird-mcp badge FILE` draws one badge now, from the ledger and the facts file, and prints it. It is never saved: the ledger (`.waxseals.yaml`) is the record and a badge is a view of it, so there is no badge file to go stale. A site build, a template or a script asks at build time.
+
+```sh
+bowerbird-mcp badge docs/limits.md > limits-review.svg           # an SVG: for a README, a wiki, any <img>
+bowerbird-mcp badge docs/limits.md -O html                       # text for a page: <span class="seal-badge" data-state="reviewed">human reviewed 2026-12-02</span>
+bowerbird-mcp badge docs/limits.md --kind facts --style wax      # the facts badge, as a wax seal
+bowerbird-mcp badge docs/limits.md -O json                       # the state, the words and the sha256, for your own template
+```
+
+The HTML is the markup the MkDocs hook and `serve` already use (`seal-badge` and `fact-badge`, `data-state`), so a site's own CSS styles it. The SVG is a self-contained picture (no script, no font file, no link) that carries the sha256 of the file it describes (`data-sha256`), so it can be compared with the ledger. A picture you save yourself (a committed README badge) is the one that can go stale: draw it again when the file changes.
+
+**Kinds.** `seal` (the default) says what a review is worth; `reviewers` says who (`ann, bo`, or `4 people`); `facts` says whether the facts a page rests on still hold. A file with no facts or no reviewers has no such badge. It works on every format Bowerbird reads: Markdown, AsciiDoc and SKOS.
+
+| `seal` says | When |
+|---|---|
+| human reviewed, with the date (green) | a person sealed this exact version |
+| machine checked, with the date (blue) | a tool or process sealed it: it is never called a human review |
+| 2 of 3 reviewed (amber) | a quorum wants more people |
+| edited since review (amber) | it was sealed, then changed |
+| locked, with the date (gold) | a [locking seal](sealing.md#locking-a-file-an-accepted-adr-say) holds |
+| unreviewed by choice (violet) | `seal.exempt` leaves it out: a person chose that |
+| not yet reviewed (grey) | nobody sealed it |
+| derived from code (blue) | a generator recorded these bytes |
+
+`facts` says `3 checked` (green), `1 of 3 unchecked` (amber) or `2 of 3 drifted` (red); a drift wins.
+
+**Styles** (SVG): `flat` (the default, a two-part label like a shields.io badge), `pill` (rounded) and `wax` (a round wax seal with a check, lock, bang or dash, and the words on a tail).
+
+`badge` is a command, not an MCP tool: an agent has no use for a picture, and the tool list stays small. A live badge URL, answered from the current ledger for many people, is a job for a central service.
+
 ## In another site generator
 
 Ask Bowerbird for each file's state and draw whatever you like. For Markdown, ADR and OKF files, `list` gives one record per file:

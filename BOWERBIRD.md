@@ -82,4 +82,4 @@ These tools edit Markdown in the working tree: read `git diff` before you commit
 | Repair a mechanical lint error | `fix` | hand edit |
 | Count the collection | `status` | |
 
-Rare, usually a human's call: `create`, `config`, `upgrade`, `baseline`, `heatmap`, `web`, `bundles`, `split`, `rename`, `ingest`, `unarchive`, `index`, `reindex`. Read the schema before use.
+Rare, usually a human's call: `create`, `config`, `upgrade`, `baseline`, `heatmap`, `web`, `bundles`, `split`, `rename`, `ingest`, `unarchive`, `index`. Read the schema before use.

@@ -289,7 +289,7 @@
           </nav>
         
         <article><h1 id="formats">Formats<a class="headerlink" href="#formats" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-24T00:25:45Z</p>
+<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-02T13:37:14Z</p>
 
 <p>Bowerbird is not tied to one way of keeping knowledge. A <code>bower.yaml</code> at the root of a folder says what the folder
 holds, with one line:</p>
@@ -422,7 +422,7 @@ module and calls <code>register_format(name, ...)</code>. Every argument after t
 <p>A format that fails to load is said once on stderr and left out, so a broken add-on does not stop Bowerbird. The four above are modules at the root of this repository
 (<code>bowerbird_obsidian.py</code> and the rest); read one for a working example.</p>
 <h2 id="changing-your-mind">Changing your mind<a class="headerlink" href="#changing-your-mind" title="Link to this section">#</a></h2>
-<p>Change the <code>format</code> line and run <code>bowerbird-mcp reindex</code>; nothing else moves. Reviews are not converted between formats: an OKF
+<p>Change the <code>format</code> line and run <code>bowerbird-mcp passages --reindex</code>; nothing else moves. Reviews are not converted between formats: an OKF
 concept keeps its <code>verified</code> entries in its own frontmatter, while the other formats keep theirs in
 <code>.waxseals.yaml</code>, so after a switch the notes may need sealing again. (<code>okf export</code> and <code>okf import</code> carry an OKF concept's reviews and sources
 to and from the ledgers: see <a href="../cli/#moving-an-okf-concepts-history-okf-export-and-okf-import">the command line</a>.)</p>
@@ -804,15 +804,6 @@ to and from the ledgers: see <a href="../cli/#moving-an-okf-concepts-history-okf
 <td>CLI</td>
 <td>CLI</td>
 <td>CLI</td>
-</tr>
-<tr>
-<td><strong><a href="../tools/#reindex"><code>reindex</code></a></strong></td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-<td>—</td>
 </tr>
 <tr>
 <td><strong><a href="../tools/#upgrade"><code>upgrade</code></a></strong></td>

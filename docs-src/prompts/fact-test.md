@@ -14,11 +14,11 @@ tags: []
 
 **file.** One line of code, pinned by number. If someone moves it, the fact drifts and you re-point it.
 
-[VERSION = "2.3.4"](#fact.3)
+[VERSION = "2.3.5"](#fact.3)
 
 **key.** A value at a path in a TOML file: no line numbers to rot.
 
-[The package on disk is version 2.3.4](#fact.4)
+[The package on disk is version 2.3.5](#fact.4)
 
 **key, again, in YAML.** A switch in this collection's own config.
 
@@ -55,34 +55,34 @@ tags: []
   - asf
   - policy
   stale_after: 30
-  last_checked: 2026-12-01
+  last_checked: 2026-12-02
 - id: 3
   kind: file
   source: ../../bowerbird_mcp.py#L642
   note: the release number lives here and in pyproject.toml; a test keeps them equal
-  last_checked: 2026-12-01
+  last_checked: 2026-12-02
 - id: 4
   kind: key
   source: ../../pyproject.toml project.version
   confidence: high
-  last_checked: 2026-12-01
+  last_checked: 2026-12-02
 - id: 5
   kind: key
   source: ../../bower.yaml seal.extensions
-  last_checked: 2026-12-01
+  last_checked: 2026-12-02
 - id: 6
   kind: git
   source: tag v2.3.0
-  last_checked: 2026-12-01
+  last_checked: 2026-12-02
 - id: 7
   kind: git
   source: file v2.2.0 docs-src/prompts/02-release-2.2.0.md
   as_of: '2026-11-23'
-  last_checked: 2026-12-01
+  last_checked: 2026-12-02
 - id: 8
   kind: until
   source: '2026-12-31'
-  last_checked: 2026-12-01
+  last_checked: 2026-12-02
 - id: 9
   kind: manual
   source: owner
@@ -91,9 +91,9 @@ tags: []
 - id: 10
   kind: script
   source: newtag
-  last_checked: 2026-12-01
+  last_checked: 2026-12-02
 - id: 11
   kind: internal
   source: docs-src/agents.md
-  last_checked: 2026-12-01
+  last_checked: 2026-12-02
 ~~~

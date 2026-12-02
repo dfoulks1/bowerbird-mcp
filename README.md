@@ -33,7 +33,7 @@ empty folder:
 
 ```sh
 bowerbird-mcp create apply=true output=text
-bowerbird-mcp create deploy type=Playbook title="Deploy" description="How we deploy." \
+bowerbird-mcp new deploy type=Playbook title="Deploy" description="How we deploy." tags=ops,release \
    body="Run the deploy script, then check the dashboard. To roll back, redeploy the previous tag." output=text
 bowerbird-mcp passages 'how do we roll back' output=text     # the best passages, with file and line
 bowerbird-mcp lint output=text                               # ends: bowerbird-mcp lint: ok: ...
@@ -143,7 +143,7 @@ neither overwrites a file. The old `BOWERBIRD_ROOT` variable is gone and is refu
 about: Engineering runbooks.   # shown to the agent; tells collections apart
 user: your-id         # your id in confirmation prompts: personal, prefer BOWERBIRD_USER in .env
 ai_producers: [zed]   # extra AI names for the provenance check (BOWERBIRD_AI_PRODUCERS)
-passages: true        # false removes the passages and reindex tools
+passages: true        # false removes the passages tool
 format: okf           # okf | adr | markdown | skos | asciidoc | seal-only, or an add-on's: obsidian | foam | dendron | logseq (see Formats)
 hubs: true            # concepts many others link to rank a little higher
 semantic: false       # also match by meaning (see Reading the collection)
@@ -151,7 +151,7 @@ semantic_model: BAAI/bge-small-en-v1.5
 min_similarity: 0.6   # how close in meaning a passage must be
 vector_index: scan    # scan | sqlite-vec | hnsw: how semantic search finds neighbours
 index: .bower/index.db   # one SQLite file: passages, BM25, links, vectors; "" = memory
-build: auto           # auto: passages keeps the index current; manual: only `reindex`
+build: auto           # auto: passages keeps the index current; manual: only `passages --index`
 roles: [read, write, structure, lifecycle, seal]   # roles the server may offer (see Register)
 seal: {exempt: [], exempt_status: [proposed, draft]}   # files seal check leaves out (see Sealing)
 okf: {records: frontmatter}   # frontmatter | files (ADR-004)
@@ -179,11 +179,11 @@ gets a first bundle.
 
 With no `bower.yaml` the defaults apply. The index is a cache derived from
 the concepts: safe to delete, never committed (a new `.bower/` folder ignores
-itself). To build it apart from the server, run `reindex` (incremental: only
+itself). To build it apart from the server, run `passages --index` (incremental: only
 changed files are read) and set `build: manual`, so `passages` only reads it:
 
 ```sh
-uvx bowerbird-mcp reindex output=text     # first semantic run embeds everything: minutes, once
+uvx bowerbird-mcp passages --index      # first semantic run embeds everything: minutes, once
 ```
 
 ```yaml
@@ -191,9 +191,9 @@ uvx bowerbird-mcp reindex output=text     # first semantic run embeds everything
 repos:
   - repo: local
     hooks:
-      - id: bowerbird-reindex
-        name: Bowerbird reindex
-        entry: uvx bowerbird-mcp reindex
+      - id: bowerbird-index
+        name: Bowerbird index
+        entry: uvx bowerbird-mcp passages --index
         language: system
         pass_filenames: false
         always_run: true
@@ -280,7 +280,7 @@ search, index and review tools work across them.
   to leave out in `seal.exempt`. The one tool is `seal`, and `bowerbird-mcp seal check=true` fails when a file has no human
   review of its current version.
 
-Outside `okf` a server offers only the tools that format uses: `passages`, `reindex` and `seal` for every format but
+Outside `okf` a server offers only the tools that format uses: `passages` and `seal` for every format but
 `seal-only` (just `seal`); `markdown` adds `get`, `search`, `dirs`, `links`, `list`, `status`, `heatmap`, `create`, `config`, `new`, `lint`, `fact` and
 `factcheck`; `adr` adds `move`; `asciidoc` adds `heatmap`; the four add-on formats offer what `markdown` does. The command line always has every tool. A hit is `unverified`
 until a human seals that exact file (see [Sealing](https://bowerbird.voltpop.com/sealing/)): reviews go in
@@ -474,7 +474,7 @@ file's `bower.yaml` (the root is one, named by its folder), and the path is the 
 
 ### Roles: a smaller tool list per agent
 
-All 34 tools cost an agent about 3,700 tokens of schema (an estimate: each tool's name, description and argument
+All 33 tools cost an agent about 3,700 tokens of schema (an estimate: each tool's name, description and argument
 schema as the client receives them, in characters divided by four); the first four roles are each about a quarter of that, and `seal` is one tool. Register the same
 script more than once, each with a role (`--role`, or `BOWERBIRD_ROLE`; several with
 commas), and each server offers only that role's tools:
@@ -484,7 +484,7 @@ commas), and each server offers only that role's tools:
 | `read` | find and read, nothing written: `dirs` `get` `heatmap` `links` `list` `log` `passages` `search` `status` `vocab` | 10, ~930 tokens |
 | `structure` | shape, repair and reorganization: `archive` `bundles` `dirs` `ingest` `migrate` `move` `rename` `split` `unarchive` `web` | 10, ~880 tokens |
 | `write` | write a concept and check it: `fact` `fix` `lint` `new` `record` `set` | 6, ~900 tokens |
-| `lifecycle` | keep it current: `baseline` `config` `create` `factcheck` `index` `provenance` `reindex` `upgrade` | 8, ~880 tokens |
+| `lifecycle` | keep it current: `baseline` `config` `create` `factcheck` `index` `provenance` `upgrade` | 7, ~880 tokens |
 | `seal` | a human's review of a file, and the check for it: `seal` | 1, ~200 tokens |
 
 ```json
@@ -655,13 +655,13 @@ repos:
   type, tag and dir filters). No hit
   returns `gap: true`: say the collection has nothing, don't guess. Passages
   are indexed in one SQLite file (`index` in `bower.yaml`), updated from the
-  files that changed. `reindex` builds it ahead of time, for a hook, and with
-  `build: manual` `passages` only reads it; `reindex info=true` reports what it
-  holds and how far behind it is, `drop=true` deletes it. `passages: false` removes
-  both tools.
+  files that changed. `passages --index` builds it ahead of time, for a hook, and with
+  `build: manual` `passages` only reads it; `--reindex` starts over,
+  `--index-info` reports what it holds and how far behind it is, `--drop-index`
+  deletes it. `passages: false` removes the tool.
 
   ```sh
-  uv run bowerbird_mcp.py reindex output=text
+  uv run bowerbird_mcp.py passages --index
   uv run bowerbird_mcp.py passages 'how do we roll back a deploy' output=text
   ```
 
@@ -698,7 +698,7 @@ repos:
   nothing, and a file that does not parse is skipped without an error. With
   `format: asciidoc`, `include::` is not followed, and `move` is not offered.
 - `passages` has no stemming ("rolling" will not match "roll"), and with
-  `build: manual` it does not notice files changed since the last `reindex`.
+  `build: manual` it does not notice files changed since the last `passages --index`.
   Semantic search downloads its model (~65 MB) once into
   `~/.cache/bowerbird-mcp/models`. `fastembed` and its dependencies (about 150 MB) are the
   `semantic` extra, not part of the base install: `uv tool install 'bowerbird-mcp[semantic]'`, or

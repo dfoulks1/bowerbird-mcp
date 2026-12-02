@@ -53,7 +53,7 @@ Links written as `xref:`, `link:` or `<<file.adoc#id>>` count towards ranking (`
 
 ## Reviews and lint
 
-A file is sealed as a whole, in a `.waxseals.yaml` in the file's folder (see [Sealing](../sealing.md)). A server offers `passages`, `reindex`, `seal` and `heatmap` (who edits what, from git history).
+A file is sealed as a whole, in a `.waxseals.yaml` in the file's folder (see [Sealing](../sealing.md)). A server offers `passages`, `seal` and `heatmap` (who edits what, from git history).
 There is no `lint` or `fact` for AsciiDoc, and `[[wikilinks]]` are not read (in AsciiDoc, `[[x]]` is an anchor).
 
 ## Limits

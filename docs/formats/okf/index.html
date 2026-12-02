@@ -318,7 +318,7 @@
           </nav>
         
         <article><h1 id="okf">OKF<a class="headerlink" href="#okf" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-24T00:30:45Z</p>
+<p class="seal-badge" data-state="edited">AI Generated, edited since its last human review</p>
 
 <p><strong>Use it when</strong> the knowledge needs to say where it came from, who checked it and when it expires, especially when
 agents write part of it. <a href="#what-okf-is">Open Knowledge Format</a> is a Markdown convention for exactly that: each
@@ -470,7 +470,7 @@ folder of bundles, that Bowerbird manages together.</p>
 <h2 id="try-it">Try it<a class="headerlink" href="#try-it" title="Link to this section">#</a></h2>
 <p>In an empty folder:</p>
 <pre class="highlight"><code class="language-sh">bowerbird-mcp create holds=okf about="Team runbooks." apply=true
-bowerbird-mcp create deploy type=Playbook title="Deploy" description="How we ship a release." \
+bowerbird-mcp new deploy type=Playbook title="Deploy" description="How we ship a release." tags=ops,release \
    body='Run the deploy script, then check the dashboard.' output=text
 bowerbird-mcp fact deploy.md resource=https://example.com/runbook title="Ops runbook" output=text
 bowerbird-mcp lint output=text</code></pre>

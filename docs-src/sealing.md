@@ -218,6 +218,20 @@ repos:
 And the same command in CI, with `since=origin/${{ github.base_ref }}` on pull requests. A hook can be skipped with
 `--no-verify`; CI cannot.
 
+## Taking a seal off
+
+A seal is cheap wax: a person can scrape it off, and there is a command for it, so nobody edits `.waxseals.yaml` by hand.
+
+```sh
+bowerbird-mcp scrape docs/limits.md                  # says what would go; writes nothing
+bowerbird-mcp scrape docs/limits.md --apply          # takes every seal of the file off
+bowerbird-mcp scrape docs/limits.md --by human:ann --apply   # only Ann's (where several people seal one file)
+```
+
+It works on the ledger and, for an OKF concept, on its `verified` list. The file's own text is never touched. A `derived` mark (what a generator wrote) is not a seal and stays. Taking off a [locking seal](#locking-a-file-an-accepted-adr-say) lifts the lock.
+
+Like `okf`, it is a person's command and not a tool: it refuses a pipe or a script, an AI agent has no way to call it over MCP, and it adds nothing to the tool list. Git keeps the old ledger.
+
 ## Moving and renaming
 
 `move` keeps a file's seal when the file's text does not change (Markdown and ADR). If the move had to rewrite the file's own
