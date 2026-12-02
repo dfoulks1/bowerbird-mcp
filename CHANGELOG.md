@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.6 (unreleased)
+
+### Fixed
+- **The walker skipped too little, and `serve` had its own.** `walk` now never enters another git work tree (an agent worktree under `.claude/`, a submodule, a nested clone), and is faster (no per-file path resolution). `serve` now lists, scans and watches files through the same walker, so it honors `.gitignore`. A repo with three worktrees (88,000 files) went from a 50 s scan to under 1 s.
+- **`seal check` was slow on a collection with many facts files.** Every sealed file re-parsed its folder's `.facts.yaml` (13 of 16 seconds on a 2,300-file repo). Each file is now parsed once per run, with the C YAML loader when it is installed. 16 s to 2 s.
+
 ## 2.3.5 (unreleased)
 
 ### Changed

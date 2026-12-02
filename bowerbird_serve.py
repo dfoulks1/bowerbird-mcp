@@ -193,14 +193,17 @@ def pages_file(bb):
     return f.with_name("pages.json") if f else None
 
 
+def visible(bb) -> list:
+    """Every file serve may show or watch: bowerbird's own walk (git-ignored, linked and nested-work-tree files left out), minus hidden folders (a .venv or .claude can hold thousands)."""
+    return [p for p in bb.walk(bb.ROOT, "*") if not any(x.startswith(".") for x in p.relative_to(bb.ROOT).parts[:-1])]
+
+
 def pages_sig(bb) -> str:
     """What every page depends on besides its own file: the version, the settings, and every ledger, facts file and bower.yaml. Any change drops the whole index."""
     h = hashlib.sha256(json.dumps([bb.VERSION, bb.CFG], default=str, sort_keys=True).encode())
-    for dp, dn, fn in os.walk(bb.ROOT):
-        dn[:] = sorted(x for x in dn if not x.startswith("."))
-        for f in sorted(fn):
-            if f in (bb.LEDGER, bb.CONFIG, ".facts.yaml"):
-                h.update(os.path.join(dp, f).encode() + Path(dp, f).read_bytes())
+    for p in visible(bb):
+        if p.name in (bb.LEDGER, bb.CONFIG, ".facts.yaml"):
+            h.update(str(p).encode() + p.read_bytes())
     return h.hexdigest()
 
 
@@ -227,13 +230,9 @@ def lock_of(bb, es, valid):
     return "on" if bb.seal_mod() and bb.seal_mod().locked(valid) else "broken" if any(e.get("lock") for e in es) and not valid else ""
 
 
-def md_files(root):
-    """Every .md under the collection, sorted, hidden folders not entered (a .venv or .git can hold thousands)."""
-    out = []
-    for dp, dn, fn in os.walk(root):
-        dn[:] = [x for x in dn if not x.startswith(".")]
-        out += [Path(dp, f) for f in fn if f.endswith(".md")]
-    return sorted(out)
+def md_files(bb):
+    """Every .md serve shows, sorted."""
+    return [p for p in visible(bb) if p.suffix == ".md"]
 
 
 def md_page(bb, p, key, ledger):
@@ -294,7 +293,7 @@ def scan_pages(bb, write: bool | None = None, full: bool = False):
         kept[key] = {"st": mark, "rec": rec}
         return rec
 
-    for p in md_files(ROOT):
+    for p in md_files(bb):
         rel = p.relative_to(ROOT)
         if p.is_symlink() or any(part.startswith(".") for part in rel.parts):  # never follow a link, never show a dotfile
             continue
@@ -355,30 +354,42 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
     memo: list = [None, None, None, None]  # [signature, docs, tree, who links to each page]
 
     def stamp():
-        """Entry count, newest mtime, and the sum of every mtime and size under the collection (hidden folders left out, ledgers and config kept): any edit, seal, add, removal or swap for an older copy changes it."""
+        """Entry count, newest mtime, and the sum of every mtime and size of the files shown (ledgers and config kept): any edit, seal, add, removal or swap for an older copy changes it."""
         n = m = tot = 0
-        for dp, dn, fn in os.walk(ROOT):
-            dn[:] = [x for x in dn if not x.startswith(".")]
-            for f in [*fn, ""]:
-                try:
-                    st = os.lstat(os.path.join(dp, f))
-                except OSError:
-                    continue
-                n, m, tot = n + bool(f) + 1, max(m, st.st_mtime_ns), tot + st.st_mtime_ns + st.st_size
+        files = visible(bb)
+        for p in [ROOT, *{p.parent for p in files}]:  # a folder's mtime moves when an entry is added or removed, an empty folder included
+            try:
+                st = p.lstat()
+            except OSError:
+                continue
+            m, tot = max(m, st.st_mtime_ns), tot + st.st_mtime_ns
+        for p in files:
+            try:
+                st = p.lstat()
+            except OSError:
+                continue
+            n, m, tot = n + 1, max(m, st.st_mtime_ns), tot + st.st_mtime_ns + st.st_size
         return n, m, tot
 
     def build_tree():
-        """{folder/: {...}, file: rel path}: what the left pane shows; no hidden folder, no link."""
+        """{folder/: {...}, file: rel path}: what the left pane shows; no hidden folder or file."""
         tree: dict = {}
-        for dp, dn, fn in os.walk(ROOT):
-            dn[:] = sorted(x for x in dn if not x.startswith(".") and not os.path.islink(os.path.join(dp, x)))
-            rel = Path(dp).relative_to(ROOT).parts
+        files = visible(bb)
+        known = {p.relative_to(ROOT).parts[:i] for p in files for i in range(1, len(p.relative_to(ROOT).parts))}
+        for p in files:
+            rel = p.relative_to(ROOT).parts
+            if rel[-1].startswith("."):
+                continue
             node = tree
-            for part in rel:
+            for part in rel[:-1]:
                 node = node.setdefault(part + "/", {})
-            for f in fn:
-                if not f.startswith(".") and not os.path.islink(os.path.join(dp, f)):
-                    node[f] = "/".join((*rel, f))
+            node[rel[-1]] = "/".join(rel)
+        for dp, dn, _ in os.walk(ROOT):  # an empty folder shows too (+ New file); a folder holding files that were left out is not entered
+            dn[:] = [x for x in dn if not x.startswith(".") and not os.path.islink(os.path.join(dp, x))
+                     and ((Path(dp) / x).relative_to(ROOT).parts in known or not any(f for _, _, f in os.walk(os.path.join(dp, x))))]
+            node = tree
+            for part in Path(dp).relative_to(ROOT).parts:
+                node = node.setdefault(part + "/", {})
         return tree
 
     def scan_all():

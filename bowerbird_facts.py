@@ -487,17 +487,25 @@ def parse_cited(text: str, masked: str, strict: bool, taken: list) -> tuple:
 # ------------------------------------------------------------------ state: .facts.yaml beside the document
 
 
+_STATE: dict = {}  # path -> ((size, mtime_ns), parsed state)
+
+
 def read_state(d: Path) -> dict:
     """{(file, id): entry} from the .facts.yaml in folder d; {} when there is none."""
     f = Path(d) / STATE
-    if not f.is_file():
-        return {}
     try:
-        es = yaml.safe_load(f.read_text(encoding="utf-8")) or []
+        sig = (f.stat().st_size, f.stat().st_mtime_ns)
+    except OSError:
+        return {}
+    if (hit := _STATE.get(f)) and hit[0] == sig:  # a seal check asks once per file; parsing the same yaml each time cost 13 s of 16
+        return dict(hit[1])
+    try:
+        es = yaml.load(f.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or []
         assert isinstance(es, list) and all(isinstance(e, dict) and e.get("file") and e.get("id") for e in es)
     except (yaml.YAMLError, AssertionError, OSError):
         raise ValueError(f"{f} is malformed | fix: it is a list of lines like `- {{file: a.md, id: ..., status: checked, at: ...}}`")
-    return {(str(e["file"]), str(e["id"])): e for e in es}
+    _STATE[f] = sig, {(str(e["file"]), str(e["id"])): e for e in es}
+    return dict(_STATE[f][1])
 
 
 def write_state(d: Path, state: dict) -> None:

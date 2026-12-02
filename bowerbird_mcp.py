@@ -639,7 +639,7 @@ def user_id() -> str:
     return envvar("USER") or str(CFG.get("user") or "")
 
 
-VERSION = "2.3.5"  # keep equal to `version` in pyproject.toml (a test checks)
+VERSION = "2.3.6"  # keep equal to `version` in pyproject.toml (a test checks)
 OKF_VERSION = "0.2"
 RESERVED = ("index.md", "log.md")  # §3.1
 ARCHIVE = "archive"  # archive/: a collection within the collection, read-only, set apart from the live one
@@ -1086,19 +1086,20 @@ def here() -> Path:
 
 
 def walk(r: Path, pattern: str = "*.md", respect_git: bool = True) -> list:
-    """Files under r matching pattern, sorted. Never follows symlinks (a linked file or directory is skipped),
-    never enters .git, and in a git work tree skips what git ignores (node_modules, build output) unless
-    respect_git is false."""
+    """Files under r matching pattern, sorted. Never follows symlinks (a linked file or directory is skipped), never enters .git,
+    never enters another git work tree (a worktree, submodule or nested clone is not this collection; r itself may be one), and in a
+    git work tree skips what git ignores (node_modules, build output) unless respect_git is false."""
     if not r.is_dir():
         return []
     g = git(r, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z") if respect_git else None
-    ignored = {(r / n.rstrip("/")).resolve() for n in g.stdout.split("\0") if n} if g and not g.returncode else set()
+    base = os.path.abspath(r)
+    ignored = {os.path.join(base, n.rstrip("/")) for n in g.stdout.split("\0") if n} if g and not g.returncode else set()
     skipped = profile().skip if profile() else ()
     out = []
-    for d, dirs, names in os.walk(r):
-        dirs[:] = [x for x in dirs if x != ".git" and x not in skipped and (Path(d) / x).resolve() not in ignored]
-        out += [Path(d) / n for n in names if fnmatch.fnmatch(n, pattern) and not (Path(d) / n).is_symlink()
-                and (Path(d) / n).resolve() not in ignored]
+    for d, dirs, names in os.walk(base):
+        dirs[:] = [x for x in dirs if x not in skipped and (p := os.path.join(d, x)) not in ignored and not os.path.islink(p)
+                   and not os.path.lexists(os.path.join(p, ".git"))]
+        out += [Path(d, n) for n in names if fnmatch.fnmatch(n, pattern) and (p := os.path.join(d, n)) not in ignored and not os.path.islink(p)]
     return sorted(out)
 
 

@@ -3411,4 +3411,14 @@ finally:
     bb._SCOPES.clear()
     bb._POLICY.clear()
 
+# walk: a nested git work tree (agent worktree, submodule) is not part of the collection; ignored folders stay out
+with tempfile.TemporaryDirectory() as _d:
+    _r = Path(_d)
+    (_r / "a.md").write_text("# a\n")
+    (_r / ".claude/worktrees/w1/.git").mkdir(parents=True)
+    (_r / ".claude/worktrees/w1/b.md").write_text("# b\n")
+    (_r / "sub").mkdir()
+    (_r / "sub/c.md").write_text("# c\n")
+    assert [p.name for p in bb.walk(_r, "*.md", respect_git=False)] == ["a.md", "c.md"]
+
 print("ok")
