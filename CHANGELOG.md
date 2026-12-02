@@ -7,6 +7,8 @@
 
 ### Fixed
 - **`serve` was slow, and got slower with every page.** Each page view resolved every link of every page against the filesystem to find its backlinks (about 80,000 calls on 2,000 pages). The map is now built once per scan, from plain strings. A page view on 2,000 pages: 9.5 s to 0.1 s.
+- **`serve` did not list a file that `seal.exempt` leaves out once a person sealed or locked it** (a locked `pyproject.toml` was missing from the tree). A file with a seal now shows, exempt or not.
+- **`serve` missed a file swapped for an older copy** (an `rsync -t`, a restore): the change fingerprint tracked only the newest time. It now also sums every file's time and size, so the next reload shows it.
 
 ### Added
 - **SKOS links across files, so `hubs` works for a thesaurus split over several files.** A concept one file points at (`broader`, `narrower`, `related`, a mapping, `inScheme`) that another file defines counts as a link to that file (`links`, and the hub boost in `passages`). The index version is now 3, so the first run after upgrading rebuilds it.

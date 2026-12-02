@@ -1519,6 +1519,20 @@ _before = sorted(p.name for p in bd.iterdir())
 assert bdg.badge(bb, "a.md")[1]["state"] == "edited"  # drawn from the ledger now: an edit shows at once, with nothing saved to go stale
 assert sorted(p.name for p in bd.iterdir()) == _before and not hasattr(bdg, "build_all")  # a badge is never written to a file
 
+# serve shows a file `seal.exempt` leaves out once a person sealed or locked it (a locked pyproject.toml went missing from the tree)
+import bowerbird_serve as svm
+
+_was_seal = bb.OPTS["seal"]
+ex = mixed("seal-only", {"x.py": "print(1)\n", "y.py": "print(2)\n"})
+bb.OPTS["seal"] = {"exempt": ["x.py", "y.py"], "exempt_status": []}
+bb._POLICY.clear()
+assert "x.py" not in svm.scan_pages(bb, write=False)[0]  # exempt and never sealed: not listed
+asyncio.run(bb.seal("x.py", by="process:ci"))
+_pg = svm.scan_pages(bb, write=False)[0]
+assert "x.py" in _pg and "y.py" not in _pg, sorted(_pg)  # sealed: listed, though exempt; y.py (no seal) stays out
+bb.OPTS["seal"] = _was_seal
+bb._POLICY.clear()
+
 mk = mixed("markdown", {"notes/runbook.md": "# Runbook\n\nHow we roll back a deploy, step by step, with care.\n",
                         "decisions/bower.yaml": adr_cfg, "decisions/0001-use-vault.md": ADR})
 assert (bb.fmt_of(mk / "notes/runbook.md"), bb.fmt_of(mk / "decisions/0001-use-vault.md")) == ("markdown", "adr")

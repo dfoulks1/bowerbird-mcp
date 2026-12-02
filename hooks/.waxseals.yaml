@@ -1,3 +1,4 @@
 # .waxseals.yaml: the review of each file (`seal`): the latest, or with seal.extensions every person's seal of its current version;
 # an edit breaks them, git has the earlier ones. Commit it.
-- {file: seal_banner.py, sha256: 666aca1b0f7e7b7e8ec974ec2d33a208212a97b61d6735a308b8cbbabc6264c8, by: 'human:dfoulks', at: '2026-11-23T23:54:23Z', bowerbird: 2.3.0}
+- {file: lock_guard.py, sha256: 507eb800a12697bc02e7e31aa288c3edad90a1af6af5f897963d40f909637b99, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:20:46Z', bowerbird: 2.3.4}]}
+- {file: seal_banner.py, sha256: 6b7ff9d4d978fa7421fd3352d2b6ad0967c6fa82fcfafc70944c9383f55e48f8, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:20:40Z', bowerbird: 2.3.4}]}

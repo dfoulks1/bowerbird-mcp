@@ -302,7 +302,12 @@ def scan_pages(bb, write: bool | None = None, full: bool = False):
 
         if rec := mine(key, p, functools.partial(md_page, bb, p, key, ledger)):
             docs[key] = rec
-    for p, made in [(q, False) for q in bb.sealonly_files()] + [(q, True) for q in bb.derived_files(ledger)]:  # seal-only files: a page each, read-only; derived ones are marked, not sealed
+    own = [(q, False) for q in bb.sealonly_files()] + [(q, True) for q in bb.derived_files(ledger)]
+    have = {q for q, _ in own}
+    if "seal-only" in bb.formats_in_use():  # a file `seal.exempt` leaves out is still shown once a person sealed (or locked) it: the ledger says it is reviewed
+        own += [(q, False) for k, es in sorted(ledger.items()) if not k.endswith("/") and any(not e.get("derived") for e in es)
+                and (q := ROOT / k) not in have and q.is_file() and bb.fmt_of(q) == "seal-only"]
+    for p, made in own:  # seal-only files: a page each, read-only; derived ones are marked, not sealed
         rel = p.relative_to(ROOT)
         key = rel.as_posix()
         if made and key in docs:
@@ -350,8 +355,8 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
     memo: list = [None, None, None, None]  # [signature, docs, tree, who links to each page]
 
     def stamp():
-        """Entry count and newest mtime under the collection (hidden folders left out, ledgers and config kept): any edit, seal, add or removal changes it."""
-        n = m = 0
+        """Entry count, newest mtime, and the sum of every mtime and size under the collection (hidden folders left out, ledgers and config kept): any edit, seal, add, removal or swap for an older copy changes it."""
+        n = m = tot = 0
         for dp, dn, fn in os.walk(ROOT):
             dn[:] = [x for x in dn if not x.startswith(".")]
             for f in [*fn, ""]:
@@ -359,8 +364,8 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
                     st = os.lstat(os.path.join(dp, f))
                 except OSError:
                     continue
-                n, m = n + bool(f) + 1, max(m, st.st_mtime_ns)
-        return n, m
+                n, m, tot = n + bool(f) + 1, max(m, st.st_mtime_ns), tot + st.st_mtime_ns + st.st_size
+        return n, m, tot
 
     def build_tree():
         """{folder/: {...}, file: rel path}: what the left pane shows; no hidden folder, no link."""
@@ -381,7 +386,7 @@ def run(bb, port: int = PORT, foreground: bool = False) -> int:
         return docs
 
     def scan():
-        """The pages, rebuilt only when `stamp()` moved. shortcut: a file replaced by an older one with the same count goes unseen, restart serve."""
+        """The pages, rebuilt only when `stamp()` moved. shortcut: two changes that cancel in the sums go unseen (very rare), restart serve."""
         sig = stamp()
         if memo[0] != sig:
             memo[:] = [sig, scan_all(), build_tree(), None]

@@ -72,6 +72,8 @@ On the same 2,000 pages, the first request took 5 s before the index and 0.24 s 
 
 With `build: auto` (the default) `serve` refreshes the index by itself; with `build: manual` only `--index` does, and `serve` still shows the right pages (it reads what the index lacks). A change to a ledger, a `.facts.yaml`, a `bower.yaml` or the Bowerbird version drops the whole index.
 
+**Reload refreshes it.** There is no re-index button, because there is nothing to press: every request compares a cheap fingerprint of the tree (file count, newest time, and the sum of every file's time and size) and rebuilds the pages when it moved. An edit, a seal, a new or removed file, or a file swapped for an older copy (an `rsync -t`, a restore) shows on the next reload. A rebuild reads only the files that changed.
+
 **It is local, and never committed.** Like `.bower/index.db` (the search index, built by `passages --index`), the page index is a per-checkout cache: it lives in `.bower/`, which ignores itself in git, and it is safe to delete and rebuild at any time. Nothing in it is shared or authoritative; the files and the ledgers are. A central service (a wiki that serves many people) keeps its own indexes and does not read yours.
 
 ## What you see

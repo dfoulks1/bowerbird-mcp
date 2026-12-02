@@ -45,6 +45,7 @@ knowledgebase there. `new` starts a document from a template (`okf`, `markdown` 
 
 Prefer a browser to a terminal? `uvx --from 'bowerbird-mcp[serve]' bowerbird-mcp serve start` opens the collection at
 `http://127.0.0.1:26937/` to browse, search, edit and seal, with no AI involved (see [Serve](https://bowerbird.voltpop.com/serve/)).
+On a large collection, `serve --index` builds a local page index first (`.bower/pages.json`) so a start reads only the files that changed; a page view takes about a tenth of a second.
 
 Personal project. Apache-2.0 (see [LICENSE](https://github.com/dfoulks1/bowerbird-mcp/blob/main/LICENSE); [NOTICE](https://github.com/dfoulks1/bowerbird-mcp/blob/main/NOTICE) credits the
 spec), built under the [ASF generative-tooling guidelines][asf-gt]. Bugs and ideas:
@@ -200,6 +201,8 @@ repos:
         verbose: true
         stages: [pre-commit, post-merge, post-checkout]
 ```
+
+`serve` keeps a separate index of its own, the pages it shows (`.bower/pages.json`), built with `serve --index` (`--reindex` starts over). Like the search index it is local to your checkout and never committed: delete it any time.
 
 ### Where tools look
 
@@ -510,6 +513,10 @@ that format uses (see Formats). The CLI always has every tool.
 prompt, asks for their id, and records who reviewed that version and when. Over MCP the human types their own id;
 at a terminal `--attest` records you; in `serve` (the browser) a dialog asks the same two things; an assistant can only seal as itself (`by=process:<id>`), never as a human.
 `verify` (the OKF word), and `ratify` or `accepted` (the ADR words), are its command-line names too.
+
+To take a seal off, `bowerbird-mcp scrape FILE` says what would go and `--apply` does it (`--by human:ID` takes only one person's). It is a person's command at a terminal, not a tool, so an assistant cannot call it; nobody needs to edit `.waxseals.yaml` by hand.
+
+To show a review on a site or in a README, `bowerbird-mcp badge FILE` draws a badge from the ledger (`-O svg` or `-O html`; `--kind seal|reviewers|facts`; `--style flat|pill|wax`). It is drawn when you ask and never saved, so it cannot go stale (see [Status badges](https://bowerbird.voltpop.com/badges/)).
 
 - **`okf`:** a `verified: {by, at, sha256}` entry in the concept's own frontmatter.
 - **`markdown`, `adr`, `skos`, `asciidoc`, `seal-only` and the add-on formats:** one dense line per file in a `.waxseals.yaml` in the file's own folder (commit it; one at the collection root, from before 2.3, is still read), holding only the latest

@@ -1,2 +1,4 @@
 # .waxseals.yaml: the review of each file (`seal`): the latest, or with seal.extensions every person's seal of its current version;
 # an edit breaks them, git has the earlier ones. Commit it.
+- {file: qa.py, sha256: 05c947e375fc41eab2267ebe98339551ac2a90153981811dac61e1d5417782c5, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:20:03Z', bowerbird: 2.3.4, lock: true}]}
+- {file: tour.py, sha256: 4bf4f1263cff8d7f6f1c01ac94d574f58c4670cc1a6aab951b6881e2185168df, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:19:56Z', bowerbird: 2.3.4, lock: true}]}

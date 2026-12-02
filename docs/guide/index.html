@@ -548,6 +548,7 @@ repos:
         always_run: true
         verbose: true
         stages: [pre-commit, post-merge, post-checkout]</code></pre>
+<p><code>serve</code> keeps a separate index of its own, the pages it shows (<code>.bower/pages.json</code>), built with <code>serve --index</code> (<code>--reindex</code> starts over). Like the search index it is local to your checkout and never committed: delete it any time.</p>
 <h3 id="where-tools-look">Where tools look<a class="headerlink" href="#where-tools-look" title="Link to this section">#</a></h3>
 <p>A collection is where its <code>bower.yaml</code> is: the tool looks for one from the
 current directory up (or takes <code>--config path/to/bower.yaml</code>) and treats that
@@ -785,6 +786,8 @@ that format uses (see Formats). The CLI always has every tool.</p>
 prompt, asks for their id, and records who reviewed that version and when. Over MCP the human types their own id;
 at a terminal <code>--attest</code> records you; in <code>serve</code> (the browser) a dialog asks the same two things; an assistant can only seal as itself (<code>by=process:&lt;id&gt;</code>), never as a human.
 <code>verify</code> (the OKF word), and <code>ratify</code> or <code>accepted</code> (the ADR words), are its command-line names too.</p>
+<p>To take a seal off, <code>bowerbird-mcp scrape FILE</code> says what would go and <code>--apply</code> does it (<code>--by human:ID</code> takes only one person's). It is a person's command at a terminal, not a tool, so an assistant cannot call it; nobody needs to edit <code>.waxseals.yaml</code> by hand.</p>
+<p>To show a review on a site or in a README, <code>bowerbird-mcp badge FILE</code> draws a badge from the ledger (<code>-O svg</code> or <code>-O html</code>; <code>--kind seal|reviewers|facts</code>; <code>--style flat|pill|wax</code>). It is drawn when you ask and never saved, so it cannot go stale (see <a href="https://bowerbird.voltpop.com/badges/">Status badges</a>).</p>
 <ul>
 <li><strong><code>okf</code>:</strong> a <code>verified: {by, at, sha256}</code> entry in the concept's own frontmatter.</li>
 <li><strong><code>markdown</code>, <code>adr</code>, <code>skos</code>, <code>asciidoc</code>, <code>seal-only</code> and the add-on formats:</strong> one dense line per file in a <code>.waxseals.yaml</code> in the file's own folder (commit it; one at the collection root, from before 2.3, is still read), holding only the latest

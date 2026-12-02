@@ -1,0 +1,4 @@
+# .waxseals.yaml: the review of each file (`seal`): the latest, or with seal.extensions every person's seal of its current version;
+# an edit breaks them, git has the earlier ones. Commit it.
+- {file: 404.html, sha256: 483d4d95b9cb91bb1dbd812fbf794dde5836de2e193dd2aab9a30696ee5f822c, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:20:23Z', bowerbird: 2.3.4, lock: true}]}
+- {file: main.html, sha256: 7ccce21878e29f9f281212d40f37902a028593be9e8375e07ce8933242854150, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:20:28Z', bowerbird: 2.3.4, lock: true}]}
