@@ -1,3 +1,7 @@
+---
+status: stable
+---
+
 # Markdown
 
 <!-- seal-banner: Written with Claude Opus 5.5 and Claude Sonnet 5.5. The commands and output on this page were run for real, except sealing, which a person does; long lines are shortened. A person has not reviewed this page yet. -->
@@ -69,7 +73,7 @@ One line per file; sealing it again replaces the line, and git keeps the earlier
 Edit the note afterwards and the `sha256` no longer matches: the review is broken, and the hit shows `unverified` and
 `stale`. `bowerbird-mcp seal check=true` lists what has no review (for a pre-commit hook or CI).
 
-`lint` is offered to Markdown servers. It checks fact blocks and links (`dead_link`, `dead_anchor`) and reports them as warnings; it does not hold plain notes to OKF's rules.
+`lint` is offered to Markdown servers. It checks facts and links (`dead_link`, `dead_anchor`) and reports them as warnings; it does not hold plain notes to OKF's rules.
 
 ## Limits
 

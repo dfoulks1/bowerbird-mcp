@@ -277,7 +277,7 @@
           </nav>
         
         <article><h1 id="logseq">Logseq<a class="headerlink" href="#logseq" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-24T00:30:27Z</p>
+<p class="seal-badge" data-state="locked">AI Generated, Human Reviewed at: 2026-12-04T16:47:48Z · <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Locked</p>
 
 <p><strong>Use it when</strong> your notes are a Logseq graph kept as files (the markdown, file-based graph, not the newer database graph) and you want search
 and reviews over them.</p>
@@ -341,7 +341,7 @@ The files you see are only the pages that have content.</p>
 The file name format comes from <code>:file/name-format</code> in <code>logseq/config.edn</code>: <code>___</code> is <code>/</code> (the default, and what a graph with no <code>config.edn</code> is read as), or, when a <code>config.edn</code> exists but has no <code>:file/name-format</code> (a legacy graph), <code>.</code>.
 Journal titles are read in Logseq's default format, <code>MMM do, yyyy</code>, or the <code>:journal/page-title-format</code> of <code>config.edn</code>.</p>
 <h2 id="reviews-and-lint">Reviews and lint<a class="headerlink" href="#reviews-and-lint" title="Link to this section">#</a></h2>
-<p>Seal a file as in <a href="../../sealing/">Sealing</a>; the review goes in a <code>.waxseals.yaml</code> in the file's folder, and the file is never edited. <code>lint</code> is offered here as in <a href="../markdown/">Markdown</a> and checks fact blocks. Because every page exists, it says nothing about links to
+<p>Seal a file as in <a href="../../sealing/">Sealing</a>; the review goes in a <code>.waxseals.yaml</code> in the file's folder, and the file is never edited. <code>lint</code> is offered here as in <a href="../markdown/">Markdown</a> and checks facts. Because every page exists, it says nothing about links to
 pages that have no file (<code>links</code> still shows them with <code>exists: false</code>); headings in <code>[[Page#Heading]]</code> are not checked either.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Link to this section">#</a></h2>
 <ul>

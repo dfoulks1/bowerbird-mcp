@@ -639,7 +639,7 @@ def user_id() -> str:
     return envvar("USER") or str(CFG.get("user") or "")
 
 
-VERSION = "2.3.6"  # keep equal to `version` in pyproject.toml (a test checks)
+VERSION = "2.3.7"  # keep equal to `version` in pyproject.toml (a test checks)
 OKF_VERSION = "0.2"
 RESERVED = ("index.md", "log.md")  # §3.1
 ARCHIVE = "archive"  # archive/: a collection within the collection, read-only, set apart from the live one
@@ -2194,6 +2194,8 @@ def chunks(text: str, title: str, adoc: bool = False) -> list:
     blank lines to about CHUNK characters. Headings inside code fences do not count. adoc: `=` headings, and
     `----` or `....` blocks for fences. shortcut: any such delimiter toggles, so a block nested in another reads wrong."""
     fm, body = split(text)
+    if not adoc:  # shortcut: also strips a comment shown inside a code fence; lines are kept so line numbers hold
+        body = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group().count("\n"), body, flags=re.DOTALL)
     n0, out, path, buf, fence = (text[:len(text) - len(body)].count("\n") if fm is not None else 0), [], [title], list[str](), False
     start = n0 + 1
 
@@ -2257,7 +2259,7 @@ CREATE TABLE info(k TEXT PRIMARY KEY, v TEXT);
 CREATE VIRTUAL TABLE fts USING fts5(body, head, top);"""  # fts rowid = chunks.id; v = float32 unit vector
 ANN_K = 500  # hnsw: candidates taken before the type, tag, dir and similarity filters
 HNSW: dict = {}  # (file, stamp) -> loaded hnswlib index
-INDEX_VERSION = 3  # 2: chunks overlap; 3: skos_uri, so SKOS files link across files
+INDEX_VERSION = 4  # 2: chunks overlap; 3: skos_uri, so SKOS files link across files; 4: HTML comments are not indexed
 
 
 def index_path():
@@ -5380,6 +5382,13 @@ def render(out, fmt: str) -> str:
         return out
     if fmt == "text" and isinstance(out, dict) and "edges" in out:
         return web_text(out)
+    if fmt == "text" and isinstance(out, dict) and "gap" in out and isinstance(out.get("hits"), list):  # passages: the text is the answer
+        if out["gap"]:
+            return "gap: nothing in the collection answers this"
+        def hit(n, h):
+            flags = [f"{h['match']}%", h["tier"]] + ([h["status"]] if h["status"] != "stable" else []) + (["STALE"] if h["stale"] else [])
+            return f"{n}. {h['file']}:{h['line']}  {h['heading']}  [{', '.join(flags)}]\n" + "\n".join("   " + ln for ln in h["text"].splitlines())
+        return "\n\n".join(hit(n, h) for n, h in enumerate(out["hits"], 1)) + f"\n\n{len(out['hits'])} of {out['total']}"
     if fmt == "text" and not (isinstance(out, dict) and isinstance(out.get("findings"), list)):  # baseline's `findings` is a count
         def show(v, pad=""):
             if isinstance(v, dict) and isinstance(v.get("findings"), list):  # a nested lint result, like fix's `remaining`

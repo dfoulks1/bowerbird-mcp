@@ -262,7 +262,7 @@
           </nav>
         
         <article><h1 id="adr">ADR<a class="headerlink" href="#adr" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-11-24T00:30:04Z</p>
+<p class="seal-badge" data-state="locked">AI Generated, Human Reviewed at: 2026-12-04T16:47:45Z · <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Locked</p>
 
 <p><strong>Use it when</strong> you keep decision records (ADR or MADR) and want to find them, see which are accepted, and have
 a person ratify them.</p>
@@ -334,7 +334,7 @@ $ bowerbird-mcp list status=proposed -O text
   - bundle: ., file: docs/adr/0002-use-postgresql.md, status: stable, tier: unverified, stale: false, state: proposed</code></pre>
 <p><code>bowerbird-mcp list status=proposed</code> is the worklist of decisions nobody has reviewed. <code>stale</code> counts the records edited after a
 review.</p>
-<p><code>lint</code> is offered to ADR servers, and checks fact blocks and links as it does for <a href="../markdown/">Markdown</a>. <code>move</code> is offered too, and keeps a record's seal when its text is unchanged.</p>
+<p><code>lint</code> is offered to ADR servers, and checks facts and links as it does for <a href="../markdown/">Markdown</a>. <code>move</code> is offered too, and keeps a record's seal when its text is unchanged.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Link to this section">#</a></h2>
 <ul>
 <li>Reading a status is only as good as the file: a status the three forms above do not hold is read as no status.</li>

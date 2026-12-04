@@ -128,7 +128,7 @@ uvx bowerbird-mcp lint -O text
 bowerbird-mcp lint: ok: 0 concept(s) in 1 bundle(s) checked, 0 finding(s), conformant: True
 ```
 
-`lint` checks the form of files. For Markdown it checks fact blocks and links that lead nowhere (a `[[wikilink]]` too), as warnings; the `okf` format has the most rules. Like
+`lint` checks the form of files. For Markdown it checks facts and links that lead nowhere (a `[[wikilink]]` too), as warnings; the `okf` format has the most rules. Like
 every check it exits 0 when clean, 1 when there are findings and 2 for a usage error, so anything that can run a command
 can use it: your terminal, a script, CI, a git hook. Part 7 covers that.
 
@@ -481,7 +481,7 @@ Two commands read a collection and **exit with a failure code when something is 
 
 | Command | It checks | For |
 |---|---|---|
-| `lint` | the form of every file: a header, links that resolve, no empty files, no duplicate titles, no secrets that look like keys, index and log files well formed (`okf`); fact blocks and links that resolve (`markdown`, `adr` and the add-on formats) | `okf`, `markdown`, `adr` |
+| `lint` | the form of every file: a header, links that resolve, no empty files, no duplicate titles, no secrets that look like keys, index and log files well formed (`okf`); facts and links that resolve (`markdown`, `adr` and the add-on formats) | `okf`, `markdown`, `adr` |
 | `seal -c` | that a person has reviewed the current version of every file the policy requires | every format |
 
 Each finding names the file, what is wrong and how to fix it, and a last line says the check ran, whether it passed or not.

@@ -1,3 +1,7 @@
+---
+status: stable
+---
+
 # Dendron
 
 <!-- seal-banner: Written with Claude Sonnet 5.5. The link rules come from Dendron's own documentation, read second-hand; the checks are tests on throwaway collections, not yet a real workspace. A person has not reviewed this page yet. -->
@@ -44,7 +48,7 @@ parent of one is a broken link (a `dead_link` warning).
 
 ## Reviews and lint
 
-Seal a note as in [Sealing](../sealing.md); the review goes in a `.waxseals.yaml` in the note's folder, and the note is never edited. `lint` is offered here as in [Markdown](markdown.md): it checks fact blocks and warns of a wikilink that leads nowhere (`dead_link`) or to a heading that is not there (`dead_anchor`).
+Seal a note as in [Sealing](../sealing.md); the review goes in a `.waxseals.yaml` in the note's folder, and the note is never edited. `lint` is offered here as in [Markdown](markdown.md): it checks facts and warns of a wikilink that leads nowhere (`dead_link`) or to a heading that is not there (`dead_anchor`).
 
 ## Limits
 

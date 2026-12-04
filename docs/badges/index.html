@@ -267,11 +267,11 @@
           </nav>
         
         <article><h1 id="status-badges">Status badges<a class="headerlink" href="#status-badges" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-02T13:37:06Z</p>
+<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-04T16:45:58Z</p>
 
 <p>A status badge says, at a glance, whether a person has reviewed something and whether it still holds. Bowerbird already keeps the
 facts a badge needs: <code>.waxseals.yaml</code> (who reviewed which version of a file) and <code>.facts.yaml</code> (the last check of each
-<a href="../formats/okf/#facts-what-a-claim-rests-on-and-drift">fact block</a>). Nothing here needs a service. A badge is drawn from those two
+<a href="../formats/okf/#facts-what-a-claim-rests-on-and-drift">fact</a>). Nothing here needs a service. A badge is drawn from those two
 files, at the time you build or run a command.</p>
 <h2 id="on-the-pages-of-a-mkdocs-site">On the pages of a MkDocs site<a class="headerlink" href="#on-the-pages-of-a-mkdocs-site" title="Link to this section">#</a></h2>
 <p>This site does it with <code>hooks/seal_banner.py</code>. Put one line in a page:</p>
@@ -319,9 +319,9 @@ files, at the time you build or run a command.</p>
 <code>docs-src/css/custom.css</code> (<code>.seal-badge[data-state="reviewed"] { --seal: var(--bs-success); }</code> and so on), and the wording from the
 hook, so both are yours to change. The hook is listed under <code>hooks:</code> in <code>mkdocs.yml</code>. It reads <code>.waxseals.yaml</code>, so commit that file (and, for the intentionally unreviewed badge, the <code>seal.exempt</code> globs in <code>bower.yaml</code>); a
 page the generator has not recorded, or that was edited since, is not badged as derived.</p>
-<p><strong>Fact blocks</strong> are drawn by the same hook as a quotation with a <code>fact-badge</code> (<code>data-state="unchecked|checked|drifted"</code>) that says
+<p><strong>Facts</strong> are drawn by the same hook as a quotation with a <code>fact-badge</code> (<code>data-state="unchecked|checked|drifted"</code>) that says
 when it was last checked and how. It reads the <code>.facts.yaml</code> beside the page, so commit that file. The badge is a link: it goes to the page's <strong>bibliography</strong>, a
-<code>&lt;section class="fact-bib"&gt;</code> the hook adds at the bottom of the page, with an entry (<code>id="fact-1"</code>, <code>fact-2</code>, ...) for each block: its kind, source, state, line and claim. A page with no fact blocks gets none.
+<code>&lt;section class="fact-bib"&gt;</code> the hook adds at the bottom of the page, with an entry (<code>id="fact-1"</code>, <code>fact-2</code>, ...) for each fact: its kind, source, state, line and claim. A page with no facts gets none.
 A page sealed by several people says so: <code>AI Generated, Human Reviewed at: &lt;date&gt; by ann, bo</code>.</p>
 <p><code>bowerbird_facts.render(markdown, folder, name)</code> returns the page with its badges and the entries as data, and <code>bowerbird_facts.bibliography(entries)</code> the HTML. They are what the hook and
 <a href="../serve/"><code>serve</code></a> both call, so a script for another site generator can use them too.</p>
@@ -383,7 +383,7 @@ bowerbird-mcp badge docs/limits.md -O json                       # the state, th
 <pre class="highlight"><code class="language-sh">bowerbird-mcp list -O json limit=0
 # {"file": "docs/limits.md", "tier": "human-reviewed", "stale": false, ...}</code></pre>
 <p><code>tier: human-reviewed</code> with <code>stale: false</code> is <em>reviewed</em>; <code>stale: true</code> is <em>edited since its last review</em>; <code>tier: unverified</code> is <em>not
-yet reviewed</em>. For every fact block, <code>factcheck</code> lists its state with no side effects:</p>
+yet reviewed</em>. For every fact, <code>factcheck</code> lists its state with no side effects:</p>
 <pre class="highlight"><code class="language-sh">bowerbird-mcp factcheck -O json
 # {"blocks": [{"file": "notes.md", "line": 3, "status": "checked", "at": "2026-11-20T13:32:56Z", "method": "same words"}, ...]}</code></pre>
 <p>If you would rather read the ledger yourself (seal-only files have no other source): <code>.waxseals.yaml</code> is a YAML list with one line per

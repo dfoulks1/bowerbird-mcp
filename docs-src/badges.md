@@ -4,7 +4,7 @@
 
 A status badge says, at a glance, whether a person has reviewed something and whether it still holds. Bowerbird already keeps the
 facts a badge needs: `.waxseals.yaml` (who reviewed which version of a file) and `.facts.yaml` (the last check of each
-[fact block](formats/okf.md#facts-what-a-claim-rests-on-and-drift)). Nothing here needs a service. A badge is drawn from those two
+[fact](formats/okf.md#facts-what-a-claim-rests-on-and-drift)). Nothing here needs a service. A badge is drawn from those two
 files, at the time you build or run a command.
 
 ## On the pages of a MkDocs site
@@ -32,9 +32,9 @@ The badge is a `<p class="seal-badge" data-state="reviewed|locked|edited|unrevie
 hook, so both are yours to change. The hook is listed under `hooks:` in `mkdocs.yml`. It reads `.waxseals.yaml`, so commit that file (and, for the intentionally unreviewed badge, the `seal.exempt` globs in `bower.yaml`); a
 page the generator has not recorded, or that was edited since, is not badged as derived.
 
-**Fact blocks** are drawn by the same hook as a quotation with a `fact-badge` (`data-state="unchecked|checked|drifted"`) that says
+**Facts** are drawn by the same hook as a quotation with a `fact-badge` (`data-state="unchecked|checked|drifted"`) that says
 when it was last checked and how. It reads the `.facts.yaml` beside the page, so commit that file. The badge is a link: it goes to the page's **bibliography**, a
-`<section class="fact-bib">` the hook adds at the bottom of the page, with an entry (`id="fact-1"`, `fact-2`, ...) for each block: its kind, source, state, line and claim. A page with no fact blocks gets none.
+`<section class="fact-bib">` the hook adds at the bottom of the page, with an entry (`id="fact-1"`, `fact-2`, ...) for each fact: its kind, source, state, line and claim. A page with no facts gets none.
 A page sealed by several people says so: `AI Generated, Human Reviewed at: <date> by ann, bo`.
 
 `bowerbird_facts.render(markdown, folder, name)` returns the page with its badges and the entries as data, and `bowerbird_facts.bibliography(entries)` the HTML. They are what the hook and
@@ -82,7 +82,7 @@ bowerbird-mcp list -O json limit=0
 ```
 
 `tier: human-reviewed` with `stale: false` is *reviewed*; `stale: true` is *edited since its last review*; `tier: unverified` is *not
-yet reviewed*. For every fact block, `factcheck` lists its state with no side effects:
+yet reviewed*. For every fact, `factcheck` lists its state with no side effects:
 
 ```sh
 bowerbird-mcp factcheck -O json

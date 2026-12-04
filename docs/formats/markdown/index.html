@@ -294,7 +294,7 @@
           </nav>
         
         <article><h1 id="markdown">Markdown<a class="headerlink" href="#markdown" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-01T12:59:43Z</p>
+<p class="seal-badge" data-state="locked">AI Generated, Human Reviewed at: 2026-12-04T16:47:49Z · <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Locked</p>
 
 <p><strong>Use it when</strong> you have a folder of notes and want to ask questions of it and know which of them a person has
 checked. There is nothing to learn and nothing to convert.</p>
@@ -332,7 +332,7 @@ goes into a <code>.waxseals.yaml</code> in the note's folder, never into the not
 <p>One line per file; sealing it again replaces the line, and git keeps the earlier ones. See <a href="../../sealing/">Sealing</a>.</p>
 <p>Edit the note afterwards and the <code>sha256</code> no longer matches: the review is broken, and the hit shows <code>unverified</code> and
 <code>stale</code>. <code>bowerbird-mcp seal check=true</code> lists what has no review (for a pre-commit hook or CI).</p>
-<p><code>lint</code> is offered to Markdown servers. It checks fact blocks and links (<code>dead_link</code>, <code>dead_anchor</code>) and reports them as warnings; it does not hold plain notes to OKF's rules.</p>
+<p><code>lint</code> is offered to Markdown servers. It checks facts and links (<code>dead_link</code>, <code>dead_anchor</code>) and reports them as warnings; it does not hold plain notes to OKF's rules.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Link to this section">#</a></h2>
 <ul>
 <li>A review covers the note's own text. Text it includes from another file is not covered.</li>

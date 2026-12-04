@@ -11,16 +11,16 @@
 - {file: bowerbird_badge.py, sha256: c75d4cf0698f6e2c7c2e111605364e78ba17daf202e19ba4233eced51a839373, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:14:45Z', bowerbird: 2.3.4}]}
 - {file: bowerbird_dendron.py, sha256: 91c43b5ab239491f1b4eaf93500526ff7b68c68a44760a6acedd2f11d18dee88, seals: [{by: 'human:dfoulks', at: '2026-11-24T00:24:08Z', bowerbird: 2.3.0}]}
 - {file: bowerbird_fact_pack.py, sha256: b14da5ff3aef5e12bd89af99098091ec7302b053d476589397e806ade019c54f, seals: [{by: 'human:dfoulks', at: '2026-11-30T13:36:05Z', bowerbird: 2.3.0, decision: accepted}]}
-- {file: bowerbird_facts.py, sha256: 49860128f1612099bb5550c2350fac67b72bdea2026eb1d188273de20fbdd970, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:14:51Z', bowerbird: 2.3.4}]}
+- {file: bowerbird_facts.py, sha256: 0907a3a188d7fc57ffef2aa96bbb4445ac5c68db53823c7d41a68ea9ca6d6634, seals: [{by: 'human:dfoulks', at: '2026-12-04T16:45:22Z', bowerbird: 2.3.5}]}
 - {file: bowerbird_foam.py, sha256: 8428aa252a4edc57477044236678fa3bc1bdbfb3a20e8502e06660d0d486f71e, seals: [{by: 'human:dfoulks', at: '2026-11-24T00:24:21Z', bowerbird: 2.3.0}]}
 - {file: bowerbird_logo.py, sha256: 1f0d64c51f23f645faf2f977c5fe7bebb730efba188823b7192b60f273df1950, seals: [{by: 'human:dfoulks', at: '2026-11-20T13:41:28Z', bowerbird: 2.2.0}]}
 - {file: bowerbird_logseq.py, sha256: 23c0d0fd0f1eab6ff6148225e9a7b15edc57dfc750c8257440a017048b26475b, seals: [{by: 'human:dfoulks', at: '2026-11-24T00:24:28Z', bowerbird: 2.3.0}]}
-- {file: bowerbird_mcp.py, sha256: a67e74e4519cd533fc10e766f399f38fa445fa6b58d091aa2f24114b73d69e2e, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:14:58Z', bowerbird: 2.3.4}]}
+- {file: bowerbird_mcp.py, sha256: 51a912d13db00b76eadd4318270bea11fd22f6cf6beeb02398aee6f860ba39fd, seals: [{by: 'human:dfoulks', at: '2026-12-04T17:59:34Z', bowerbird: 2.3.7}]}
 - {file: bowerbird_obsidian.py, sha256: 03e10be17f05faf275e5c026e8392734003eff0118872c88a7c72a96061cb667, seals: [{by: 'human:dfoulks', at: '2026-11-24T00:24:33Z', bowerbird: 2.3.0}]}
 - {file: bowerbird_okf.py, sha256: 12bd0130dfc546cbdcc2987962a48b28ceb4c2df990e1e04aba81ac845196806, seals: [{by: 'human:dfoulks', at: '2026-11-23T23:43:52Z', bowerbird: 2.3.0}]}
 - {file: bowerbird_seal.py, sha256: 2a6ae4aafc908a7bf375d3ef8011284c7f683caa7905f1c70a46b4a92415099b, seals: [{by: 'human:dfoulks', at: '2026-11-20T16:06:16Z', bowerbird: 2.2.0}]}
 - {file: bowerbird_seal_extensions.py, sha256: 30c94282afb921adf5ab2170aad88e757a8dd6c9326f15f60dace8e856fb3af5, seals: [{by: 'human:dfoulks', at: '2026-11-30T13:36:36Z', bowerbird: 2.3.0}]}
-- {file: bowerbird_serve.py, sha256: e973ef8b053e1ca1d74225e9ad129d29344ed764c344e436a9634c7a9a695317, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:30:06Z', bowerbird: 2.3.5}]}
+- {file: bowerbird_serve.py, sha256: efc00075016e1a532c90f19f837ac1129f982b47447d6eca90034c88678ae52f, seals: [{by: 'human:dfoulks', at: '2026-12-04T16:45:32Z', bowerbird: 2.3.5}]}
 - {file: docs-src/contributing.md, sha256: 92089f0ecb0fa6079f14bb2e8bafb12beaf15c08878c8b69740f6aa00a3d9958, by: 'human:dfoulks', at: '2026-11-16T20:14:31Z', bowerbird: 2.0.0}
 - {file: docs-src/guide.md, sha256: 99c37a01e241a358d2f046e0b51497335cb6ef89eab111d3baac1b797d82fed0, by: 'human:dfoulks', at: '2026-11-17T16:28:25Z', bowerbird: 2.0.0}
 - {file: docs-src/prompts/02-release-2.2.0.md, sha256: 3eeb897691b7e26918ce8d183334d628dd980d0ac2dce70ca0ada82fc950e174, by: 'human:dfoulks', at: '2026-11-23T13:27:08Z', bowerbird: 2.2.0, decision: accepted}
@@ -29,5 +29,5 @@
 - {file: docs_tools.py, sha256: c23818e214a9ef5862e4d11df537c17e514639f8bd74d0abec81ebaa048a58f5, seals: [{by: 'human:dfoulks', at: '2026-11-20T17:22:03Z', bowerbird: 2.2.0}]}
 - {file: env.example, sha256: 5ab349fd3d17d15b5033e2e5ef37aafd5a381de6d50a570efe4aa6d299e9f916, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:15:16Z', bowerbird: 2.3.4}]}
 - {file: mkdocs.yml, sha256: da3231f98060f52c16008053b7056c447353993bd1357b909d333a7b13610130, seals: [{by: 'human:dfoulks', at: '2026-11-30T14:29:38Z', bowerbird: 2.3.0}]}
-- {file: pyproject.toml, sha256: 95d3b0d652578d6f179ff0d49d8bbe67be5fcbd82f570f12bbbe2bfe53427ec4, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:30:12Z', bowerbird: 2.3.5, lock: true}]}
-- {file: test_bowerbird_mcp.py, sha256: 3a8e7142d6174290b16d6d43eb183af17666a395274e90c09ced34334af4350f, seals: [{by: 'human:dfoulks', at: '2026-12-02T14:30:17Z', bowerbird: 2.3.5}]}
+- {file: pyproject.toml, sha256: aaa616dd36d3db2374fa3afbee9854fb983f30ee049641cc0d3594910eb5e5ef, seals: [{by: 'human:dfoulks', at: '2026-12-04T16:45:40Z', bowerbird: 2.3.5, lock: true}]}
+- {file: test_bowerbird_mcp.py, sha256: 95d2c30cd351205d78d4308407d63748c37b5e522c9d2091a81cd33c04bf2cce, seals: [{by: 'human:dfoulks', at: '2026-12-04T16:45:48Z', bowerbird: 2.3.5}]}

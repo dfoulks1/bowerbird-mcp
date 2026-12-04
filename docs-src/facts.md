@@ -2,11 +2,19 @@
 
 <!-- seal-banner: Written with Claude Sonnet 5.5. What the page says is what the tests check, on made-up files; nothing has run against your collection. A person has not reviewed this page yet. -->
 
-A **fact** is a claim together with where it came from, written so that it can be checked again. It is one span of text, in any Markdown document of any
-[format](formats.md), and nothing else is needed: a person and an agent write the same thing.
+A **fact** is a claim together with where it came from, written so that it can be checked again. It is a claim in the prose and a record of its source, in any Markdown document of any
+[format](formats.md): a person and an agent write the same thing.
 
 ```text
-[fact.file]{id: 3, by: ann}(../deploy.sh#L10-14) rollback runs the previous tag [fact.end]
+Rollback is safe: [rollback runs the previous tag](#fact.3).
+```
+
+with its citation, a record with the same number (the full form is below):
+
+```yaml
+- id: 3
+  kind: file
+  source: ../deploy.sh#L10-14
 ```
 
 That says (on a page one folder below `deploy.sh`): this claim rests on lines 10 to 14 of `deploy.sh`, and it is fact number 3 of this page. Later, `factcheck` reads those lines and says whether they still hold the words.
@@ -36,35 +44,12 @@ Rollback is safe: [rollback runs the previous tag](#fact.3).
 - **The fence** is `yaml fact` (or `yml fact`). GitHub colours it as YAML. A page may hold several, usually one under Works cited. A fence shown as an example inside a longer fence is not a citation.
 - **Lint** names a claim with no record, a record with no claim, an unclosed `[`, a stray `](#fact.3)` and a number used twice.
 - **Shown** (in `serve` and the built docs): the claim with its badge, and the records as the Facts list below the page.
-- `fact` writes both parts. `fix` moves every old block to this form; what was checked follows the fact, and the page's review goes stale (the words changed shape).
-
-The form below is the one before 2.3.4. It still reads.
-
-## The older block
-
-```text
-[fact.KIND]{metadata}(source) the claim [fact.end]
-```
-
-| Part | What it is |
-|---|---|
-| `[fact.KIND]` | Opens the block. The kind says what the source is: `url`, `file`, `mcp` and so on (the table below). |
-| `{metadata}` | Optional. A JSON or YAML mapping directly after the tag: a number, who wrote it, how sure. |
-| `(source)` | The source, in the kind's own words: an address, a path with lines, a server and a key. It ends at the first `)`, so write a `)` inside it as `%29`. |
-| the claim | The words the source says, up to `[fact.end]`. Paste them; a check compares them with the source. One line or many. |
-| `[fact.end]` | Closes the block. |
-
-A block with no metadata is the form of 2.2.0 and is still valid. A page may hold any number of blocks. A block inside a code fence or a code span is an example, not a fact. In a Markdown
-renderer that knows nothing of facts, a `url` block shows as a link to its source.
-
-**For an agent**, both the metadata and the source may be JSON, so a block can be written exactly: `{"id": 3, "by": "claude", "tags": ["db"]}` and `(["jira", "INFRA-1"])`, which reads as the words `jira INFRA-1`.
-A `}` inside a quoted string of the metadata is safe. A `)` in the source is always written `%29`.
+- `fact` writes both parts. `fix` moves every pre-2.3.4 fact to this form; what was checked follows the fact, and the page's review goes stale (the words changed shape).
 
 ### Its number
 
-`id` is the fact's number: a whole number, first in the mapping, unique in the page. `factcheck file=deploy.md id=3` checks it. The claim can be edited without losing the number, and
-a fact whose words or source changed since its last check shows as **unchecked** until it is checked again. A fact with no `id` is known by a fingerprint of its kind, source and words (what
-2.2.0 did); `fix` numbers those, moving what was checked under the fingerprint to the number, and `fact` takes the next free number when it writes one.
+`id` is the fact's number: a whole number, unique in the page, shared by the claim `(#fact.3)` and its record. `factcheck file=deploy.md id=3` checks it. The claim can be edited without losing the number, and
+a fact whose words or source changed since its last check shows as **unchecked** until it is checked again. `fact` takes the next free number when it writes one.
 
 ### The rest of the metadata
 
@@ -113,26 +98,26 @@ The first check of a `mcp`, `key`, `git` or `script` fact records the value; lat
 - **`mcp`**: a call to a tool of an MCP server the collection already has (`.mcp.json`). Which tool, with what argument, and which part of the result to watch is declared once in the root
   `bower.yaml` (see Settings); the page gives only the server and the key. The first check records the watched value, and a later one must return it. A server not declared there is **skipped**.
 
-A kind can also be declared for one tool, under `facts: types:`: `[fact.ticket](INFRA-1)` then has just the key as its source. Only the root `bower.yaml` declares one, a page cannot add a kind or
+A kind can also be declared for one tool, under `facts: types:`: a `ticket` record then has just the key as its source (`source: INFRA-1`). Only the root `bower.yaml` declares one, a page cannot add a kind or
 choose what runs, and the names of the nine kinds are taken.
 
 ## Writing a fact
 
-By hand, as above. Or with `fact`, which writes the block and numbers it:
+By hand, in the cited form above. Or with `fact`, which writes the claim and its record and numbers them:
 
 ```sh
 bowerbird-mcp fact notes/deploy.md kind=file source='../deploy.sh#L10-14' claim='rollback runs the previous tag' after='Rollback'
 bowerbird-mcp fact notes/db.md kind=mcp source='jira INFRA-1' claim='is open' meta='{"by": "ann", "confidence": "high"}' result=@issue.json
 ```
 
-`after` is a heading's text (the block goes at the end of its section) or a line number; the default is the end of the file. `meta` is the metadata (`at` is added; `id` is the next free number, and one already used is refused). A kind that only reads files
+`after` is a heading's text (the claim goes at the end of its section) or a line number; the default is the end of the file. `meta` is the metadata (`at` is added; `id` is the next free number, and one already used is refused). A kind that only reads files
 here (`file`, `internal`, `key`, `git`, `until`) is **checked first**, and `fact` refuses a claim the source does not hold, so a quotation that is not there never reaches the page (`check=false`
 writes it anyway). What `fact` checked is recorded, and its day is written as `last_checked`. For `mcp`, `result` is what the call returned, and its watched value becomes the baseline. At a terminal, `result=-` reads standard input and `result=@file` a file, and
 `harvest=true` with `kind=url` fetches the page, shows its paragraphs and asks which to quote. An agent cannot harvest or read `-` and `@file`.
 
 ## Checking
 
-`factcheck` with no arguments lists every block and its state, and the facts that are due. It runs nothing. In [`serve`](serve.md) each fact's card has a Check button, and a page's gear menu has "Check facts".
+`factcheck` with no arguments lists every fact and its state, and the facts that are due. It runs nothing. In [`serve`](serve.md) each fact's card has a Check button, and a page's gear menu has "Check facts".
 
 | State | Meaning |
 |---|---|
@@ -146,11 +131,11 @@ bowerbird-mcp factcheck notes/deploy.md id=3         # check fact 3 now, whateve
 bowerbird-mcp factcheck --fetch                      # a person: show every fetch, call and command, ask, then check them all
 ```
 
-`id=` checks one fact, and `--fetch` checks every block, each against a fresh result. For a person at a terminal, `--fetch` first lists what it will fetch, call or run (an address, a call, a command), asks `Run these? [y/N]`, then checks each block; an agent, or a script, is not asked, and the list comes back with the result as `ran`. A page is fetched, an `mcp` call is made
+`id=` checks one fact, and `--fetch` checks every fact, each against a fresh result. For a person at a terminal, `--fetch` first lists what it will fetch, call or run (an address, a call, a command), asks `Run these? [y/N]`, then checks each fact; an agent, or a script, is not asked, and the list comes back with the result as `ran`. A page is fetched, an `mcp` call is made
 (only one declared under `facts` in `bower.yaml`), a `manual` fact asks a person `Still true?` (skipped when no one is there), and a `script` runs (only one declared in the root `bower.yaml`). A check ends as checked, drifted, **skipped** (not declared, the command failed, or a `manual` fact had no person to ask:
 nothing is recorded) or **error** (the source could not be read: nothing is recorded). The command exits 1 if anything drifted.
 
-**Where the result goes.** Each check is recorded in a `.facts.yaml` beside the page (commit it, as you do `.waxseals.yaml`), and the day is written into the block as `last_checked` (for a checked or
+**Where the result goes.** Each check is recorded in a `.facts.yaml` beside the page (commit it, as you do `.waxseals.yaml`), and the day is written into the record as `last_checked` (for a checked or
 drifted result, not a skipped one). The file also holds the value a `mcp`, `key`, `git` or `script` fact is compared with, so a command that prints a secret puts it in a committed file.
 
 ## Drift and seals
@@ -159,11 +144,11 @@ A fact that drifted ends every review of its page made before it: `seal check` r
 made after the drift holds, and a later check that passes does not undo the drift.
 
 A check writes `last_checked`, and `fix` and `fact` write `id`. Neither breaks a seal: a review is of the page **without** its facts' `id` and `last_checked` and without an empty `{}`, so numbering a
-fact or checking it leaves the review in place. Everything else in a block is part of what the person reviewed.
+fact or checking it leaves the review in place. Everything else in a record is part of what the person reviewed.
 
 ## Showing facts
 
-The docs build ([status badges](badges.md)) and [`serve`](serve.md) show each block as its claim and a **badge** of its last check (not yet checked, checked on a date, or drifted). The badge links to an
+The docs build ([status badges](badges.md)) and [`serve`](serve.md) show each fact as its claim and a **badge** of its last check (not yet checked, checked on a date, or drifted). The badge links to an
 entry in the page's **bibliography**: at the bottom of a built page, and on the Facts tab of the right-hand pane in `serve`. Each entry has the kind, source, state, line, claim and metadata, and says
 when the fact is due for a check.
 
@@ -190,18 +175,18 @@ A page never names a command or a tool, only a key; only the root `bower.yaml` d
 
 | Finding | Meaning |
 |---|---|
-| `unclosed_fact`, `stray_fact_end` | an opening tag with no `[fact.end]`, or an end with no start |
+| `bad_fact` | a claim with no record, a record with no claim, a record missing `id`, `kind` or `source`, a source the kind cannot read, no words to check, or a `yaml fact` fence that is not a list of records |
 | `unknown_fact_kind` | a kind nobody registered (for a pack kind, it says to install the pack) |
-| `bad_fact` | a source the kind cannot read, no words to check, or metadata that never closes |
-| `bad_fact_meta` | a wrong value in a key that has a meaning (a warning) |
 | `duplicate_fact_id` | two facts on one page with the same number |
+| `bad_fact_meta` | a wrong value in a key that has a meaning (a warning) |
 | `undeclared_fact_source` | an `mcp` fact whose server is not declared under `facts.mcp` (a warning) |
+| `unclosed_fact`, `stray_fact_end` | a pre-2.3.4 span left open, or closed with no start (`fix` moves it to the cited form) |
 
-## The older forms
+## Older pages
 
-- A block with no metadata, as in 2.2.0, still reads and checks.
-- In an [OKF](formats/okf.md#facts-what-a-claim-rests-on-and-drift) concept, `fact` with a `resource` and no `claim` records a frontmatter `sources` entry and prints a footnote marker. `okf export` and
-  `okf import` move those checks to and from `.facts.yaml` (and the reviews to and from `.waxseals.yaml`).
+Before 2.3.4 a fact was one span of text, not a claim and a record. Those pages still read and check. `fix` moves each one to the cited form (what was checked follows the fact, and the page's review goes stale).
+In an [OKF](formats/okf.md#facts-what-a-claim-rests-on-and-drift) concept, `fact` with a `resource` and no `claim` records a frontmatter `sources` entry and prints a footnote marker. `okf export` and
+`okf import` move those checks to and from `.facts.yaml` (and the reviews to and from `.waxseals.yaml`).
 
 ## Report a problem
 

@@ -380,7 +380,7 @@
           </nav>
         
         <article><h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-02T13:37:25Z</p>
+<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-04T16:46:11Z</p>
 
 <p>This page turns an empty folder into a collection, then covers the command line, the browser, an AI assistant, search
 and sealing. You do not need any AI tooling to start, and nothing here sends your files anywhere.</p>
@@ -493,7 +493,7 @@ wanted: []</code></pre>
 <p><code>by_tier</code> is the line to watch: it says how many files a person has reviewed. Four files (your three, and <code>BOWERBIRD.md</code>, which <code>create</code> wrote), none yet.</p>
 <pre class="highlight"><code class="language-sh">uvx bowerbird-mcp lint -O text</code></pre>
 <pre class="highlight"><code class="language-text">bowerbird-mcp lint: ok: 0 concept(s) in 1 bundle(s) checked, 0 finding(s), conformant: True</code></pre>
-<p><code>lint</code> checks the form of files. For Markdown it checks fact blocks and links that lead nowhere (a <code>[[wikilink]]</code> too), as warnings; the <code>okf</code> format has the most rules. Like
+<p><code>lint</code> checks the form of files. For Markdown it checks facts and links that lead nowhere (a <code>[[wikilink]]</code> too), as warnings; the <code>okf</code> format has the most rules. Like
 every check it exits 0 when clean, 1 when there are findings and 2 for a usage error, so anything that can run a command
 can use it: your terminal, a script, CI, a git hook. Part 7 covers that.</p>
 <h2 id="3-the-web-ui">3. The Web UI<a class="headerlink" href="#3-the-web-ui" title="Link to this section">#</a></h2>
@@ -768,7 +768,7 @@ protection. <a href="../sealing/">Sealing</a> has the full story.</p>
 <tbody>
 <tr>
 <td><code>lint</code></td>
-<td>the form of every file: a header, links that resolve, no empty files, no duplicate titles, no secrets that look like keys, index and log files well formed (<code>okf</code>); fact blocks and links that resolve (<code>markdown</code>, <code>adr</code> and the add-on formats)</td>
+<td>the form of every file: a header, links that resolve, no empty files, no duplicate titles, no secrets that look like keys, index and log files well formed (<code>okf</code>); facts and links that resolve (<code>markdown</code>, <code>adr</code> and the add-on formats)</td>
 <td><code>okf</code>, <code>markdown</code>, <code>adr</code></td>
 </tr>
 <tr>

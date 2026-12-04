@@ -230,11 +230,6 @@
   
     <li class="nav-item">
       <a class="nav-link py-1 px-0" href="#the-cited-form">The cited form</a>
-      
-    </li>
-  
-    <li class="nav-item">
-      <a class="nav-link py-1 px-0" href="#the-older-block">The older block</a>
       <ul class="nav flex-column docs-toc-list">
   
     <li class="nav-item">
@@ -293,7 +288,7 @@
     </li>
   
     <li class="nav-item">
-      <a class="nav-link py-1 px-0" href="#the-older-forms">The older forms</a>
+      <a class="nav-link py-1 px-0" href="#older-pages">Older pages</a>
       
     </li>
   
@@ -316,11 +311,15 @@
           </nav>
         
         <article><h1 id="facts">Facts<a class="headerlink" href="#facts" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-02T13:12:40Z</p>
+<p class="seal-badge" data-state="reviewed">AI Generated, Human Reviewed at: 2026-12-04T16:46:05Z</p>
 
-<p>A <strong>fact</strong> is a claim together with where it came from, written so that it can be checked again. It is one span of text, in any Markdown document of any
-<a href="../formats/">format</a>, and nothing else is needed: a person and an agent write the same thing.</p>
-<pre class="highlight"><code class="language-text">[fact.file]{id: 3, by: ann}(../deploy.sh#L10-14) rollback runs the previous tag [fact.end]</code></pre>
+<p>A <strong>fact</strong> is a claim together with where it came from, written so that it can be checked again. It is a claim in the prose and a record of its source, in any Markdown document of any
+<a href="../formats/">format</a>: a person and an agent write the same thing.</p>
+<pre class="highlight"><code class="language-text">Rollback is safe: [rollback runs the previous tag](#fact.3).</code></pre>
+<p>with its citation, a record with the same number (the full form is below):</p>
+<pre class="highlight"><code class="language-yaml">- id: 3
+  kind: file
+  source: ../deploy.sh#L10-14</code></pre>
 <p>That says (on a page one folder below <code>deploy.sh</code>): this claim rests on lines 10 to 14 of <code>deploy.sh</code>, and it is fact number 3 of this page. Later, <code>factcheck</code> reads those lines and says whether they still hold the words.
 When they do not, the fact has <strong>drifted</strong>, and every <a href="../sealing/">review</a> of the page made before it stops holding.</p>
 <h2 id="the-cited-form">The cited form<a class="headerlink" href="#the-cited-form" title="Link to this section">#</a></h2>
@@ -343,49 +342,11 @@ prose cannot rewrite where a claim came from.</p>
 <li><strong>The fence</strong> is <code>yaml fact</code> (or <code>yml fact</code>). GitHub colours it as YAML. A page may hold several, usually one under Works cited. A fence shown as an example inside a longer fence is not a citation.</li>
 <li><strong>Lint</strong> names a claim with no record, a record with no claim, an unclosed <code>[</code>, a stray <code>](#fact.3)</code> and a number used twice.</li>
 <li><strong>Shown</strong> (in <code>serve</code> and the built docs): the claim with its badge, and the records as the Facts list below the page.</li>
-<li><code>fact</code> writes both parts. <code>fix</code> moves every old block to this form; what was checked follows the fact, and the page's review goes stale (the words changed shape).</li>
+<li><code>fact</code> writes both parts. <code>fix</code> moves every pre-2.3.4 fact to this form; what was checked follows the fact, and the page's review goes stale (the words changed shape).</li>
 </ul>
-<p>The form below is the one before 2.3.4. It still reads.</p>
-<h2 id="the-older-block">The older block<a class="headerlink" href="#the-older-block" title="Link to this section">#</a></h2>
-<pre class="highlight"><code class="language-text">[fact.KIND]{metadata}(source) the claim [fact.end]</code></pre>
-<table>
-<thead>
-<tr>
-<th>Part</th>
-<th>What it is</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>[fact.KIND]</code></td>
-<td>Opens the block. The kind says what the source is: <code>url</code>, <code>file</code>, <code>mcp</code> and so on (the table below).</td>
-</tr>
-<tr>
-<td><code>{metadata}</code></td>
-<td>Optional. A JSON or YAML mapping directly after the tag: a number, who wrote it, how sure.</td>
-</tr>
-<tr>
-<td><code>(source)</code></td>
-<td>The source, in the kind's own words: an address, a path with lines, a server and a key. It ends at the first <code>)</code>, so write a <code>)</code> inside it as <code>%29</code>.</td>
-</tr>
-<tr>
-<td>the claim</td>
-<td>The words the source says, up to <code>[fact.end]</code>. Paste them; a check compares them with the source. One line or many.</td>
-</tr>
-<tr>
-<td><code>[fact.end]</code></td>
-<td>Closes the block.</td>
-</tr>
-</tbody>
-</table>
-<p>A block with no metadata is the form of 2.2.0 and is still valid. A page may hold any number of blocks. A block inside a code fence or a code span is an example, not a fact. In a Markdown
-renderer that knows nothing of facts, a <code>url</code> block shows as a link to its source.</p>
-<p><strong>For an agent</strong>, both the metadata and the source may be JSON, so a block can be written exactly: <code>{"id": 3, "by": "claude", "tags": ["db"]}</code> and <code>(["jira", "INFRA-1"])</code>, which reads as the words <code>jira INFRA-1</code>.
-A <code>}</code> inside a quoted string of the metadata is safe. A <code>)</code> in the source is always written <code>%29</code>.</p>
 <h3 id="its-number">Its number<a class="headerlink" href="#its-number" title="Link to this section">#</a></h3>
-<p><code>id</code> is the fact's number: a whole number, first in the mapping, unique in the page. <code>factcheck file=deploy.md id=3</code> checks it. The claim can be edited without losing the number, and
-a fact whose words or source changed since its last check shows as <strong>unchecked</strong> until it is checked again. A fact with no <code>id</code> is known by a fingerprint of its kind, source and words (what
-2.2.0 did); <code>fix</code> numbers those, moving what was checked under the fingerprint to the number, and <code>fact</code> takes the next free number when it writes one.</p>
+<p><code>id</code> is the fact's number: a whole number, unique in the page, shared by the claim <code>(#fact.3)</code> and its record. <code>factcheck file=deploy.md id=3</code> checks it. The claim can be edited without losing the number, and
+a fact whose words or source changed since its last check shows as <strong>unchecked</strong> until it is checked again. <code>fact</code> takes the next free number when it writes one.</p>
 <h3 id="the-rest-of-the-metadata">The rest of the metadata<a class="headerlink" href="#the-rest-of-the-metadata" title="Link to this section">#</a></h3>
 <table>
 <thead>
@@ -516,18 +477,18 @@ a fact whose words or source changed since its last check shows as <strong>unche
 <li><strong><code>mcp</code></strong>: a call to a tool of an MCP server the collection already has (<code>.mcp.json</code>). Which tool, with what argument, and which part of the result to watch is declared once in the root
   <code>bower.yaml</code> (see Settings); the page gives only the server and the key. The first check records the watched value, and a later one must return it. A server not declared there is <strong>skipped</strong>.</li>
 </ul>
-<p>A kind can also be declared for one tool, under <code>facts: types:</code>: <code>[fact.ticket](INFRA-1)</code> then has just the key as its source. Only the root <code>bower.yaml</code> declares one, a page cannot add a kind or
+<p>A kind can also be declared for one tool, under <code>facts: types:</code>: a <code>ticket</code> record then has just the key as its source (<code>source: INFRA-1</code>). Only the root <code>bower.yaml</code> declares one, a page cannot add a kind or
 choose what runs, and the names of the nine kinds are taken.</p>
 <h2 id="writing-a-fact">Writing a fact<a class="headerlink" href="#writing-a-fact" title="Link to this section">#</a></h2>
-<p>By hand, as above. Or with <code>fact</code>, which writes the block and numbers it:</p>
+<p>By hand, in the cited form above. Or with <code>fact</code>, which writes the claim and its record and numbers them:</p>
 <pre class="highlight"><code class="language-sh">bowerbird-mcp fact notes/deploy.md kind=file source='../deploy.sh#L10-14' claim='rollback runs the previous tag' after='Rollback'
 bowerbird-mcp fact notes/db.md kind=mcp source='jira INFRA-1' claim='is open' meta='{"by": "ann", "confidence": "high"}' result=@issue.json</code></pre>
-<p><code>after</code> is a heading's text (the block goes at the end of its section) or a line number; the default is the end of the file. <code>meta</code> is the metadata (<code>at</code> is added; <code>id</code> is the next free number, and one already used is refused). A kind that only reads files
+<p><code>after</code> is a heading's text (the claim goes at the end of its section) or a line number; the default is the end of the file. <code>meta</code> is the metadata (<code>at</code> is added; <code>id</code> is the next free number, and one already used is refused). A kind that only reads files
 here (<code>file</code>, <code>internal</code>, <code>key</code>, <code>git</code>, <code>until</code>) is <strong>checked first</strong>, and <code>fact</code> refuses a claim the source does not hold, so a quotation that is not there never reaches the page (<code>check=false</code>
 writes it anyway). What <code>fact</code> checked is recorded, and its day is written as <code>last_checked</code>. For <code>mcp</code>, <code>result</code> is what the call returned, and its watched value becomes the baseline. At a terminal, <code>result=-</code> reads standard input and <code>result=@file</code> a file, and
 <code>harvest=true</code> with <code>kind=url</code> fetches the page, shows its paragraphs and asks which to quote. An agent cannot harvest or read <code>-</code> and <code>@file</code>.</p>
 <h2 id="checking">Checking<a class="headerlink" href="#checking" title="Link to this section">#</a></h2>
-<p><code>factcheck</code> with no arguments lists every block and its state, and the facts that are due. It runs nothing. In <a href="../serve/"><code>serve</code></a> each fact's card has a Check button, and a page's gear menu has "Check facts".</p>
+<p><code>factcheck</code> with no arguments lists every fact and its state, and the facts that are due. It runs nothing. In <a href="../serve/"><code>serve</code></a> each fact's card has a Check button, and a page's gear menu has "Check facts".</p>
 <table>
 <thead>
 <tr>
@@ -553,18 +514,18 @@ writes it anyway). What <code>fact</code> checked is recorded, and its day is wr
 <pre class="highlight"><code class="language-sh">bowerbird-mcp factcheck notes/deploy.md              # the facts on the page and their state
 bowerbird-mcp factcheck notes/deploy.md id=3         # check fact 3 now, whatever its kind (a person at a terminal is shown a fetch, call or command first and asked)
 bowerbird-mcp factcheck --fetch                      # a person: show every fetch, call and command, ask, then check them all</code></pre>
-<p><code>id=</code> checks one fact, and <code>--fetch</code> checks every block, each against a fresh result. For a person at a terminal, <code>--fetch</code> first lists what it will fetch, call or run (an address, a call, a command), asks <code>Run these? [y/N]</code>, then checks each block; an agent, or a script, is not asked, and the list comes back with the result as <code>ran</code>. A page is fetched, an <code>mcp</code> call is made
+<p><code>id=</code> checks one fact, and <code>--fetch</code> checks every fact, each against a fresh result. For a person at a terminal, <code>--fetch</code> first lists what it will fetch, call or run (an address, a call, a command), asks <code>Run these? [y/N]</code>, then checks each fact; an agent, or a script, is not asked, and the list comes back with the result as <code>ran</code>. A page is fetched, an <code>mcp</code> call is made
 (only one declared under <code>facts</code> in <code>bower.yaml</code>), a <code>manual</code> fact asks a person <code>Still true?</code> (skipped when no one is there), and a <code>script</code> runs (only one declared in the root <code>bower.yaml</code>). A check ends as checked, drifted, <strong>skipped</strong> (not declared, the command failed, or a <code>manual</code> fact had no person to ask:
 nothing is recorded) or <strong>error</strong> (the source could not be read: nothing is recorded). The command exits 1 if anything drifted.</p>
-<p><strong>Where the result goes.</strong> Each check is recorded in a <code>.facts.yaml</code> beside the page (commit it, as you do <code>.waxseals.yaml</code>), and the day is written into the block as <code>last_checked</code> (for a checked or
+<p><strong>Where the result goes.</strong> Each check is recorded in a <code>.facts.yaml</code> beside the page (commit it, as you do <code>.waxseals.yaml</code>), and the day is written into the record as <code>last_checked</code> (for a checked or
 drifted result, not a skipped one). The file also holds the value a <code>mcp</code>, <code>key</code>, <code>git</code> or <code>script</code> fact is compared with, so a command that prints a secret puts it in a committed file.</p>
 <h2 id="drift-and-seals">Drift and seals<a class="headerlink" href="#drift-and-seals" title="Link to this section">#</a></h2>
 <p>A fact that drifted ends every review of its page made before it: <code>seal check</code> reports <code>a cited fact drifted after it was reviewed</code>. Correct the claim, and have a person review the page again; a review
 made after the drift holds, and a later check that passes does not undo the drift.</p>
 <p>A check writes <code>last_checked</code>, and <code>fix</code> and <code>fact</code> write <code>id</code>. Neither breaks a seal: a review is of the page <strong>without</strong> its facts' <code>id</code> and <code>last_checked</code> and without an empty <code>{}</code>, so numbering a
-fact or checking it leaves the review in place. Everything else in a block is part of what the person reviewed.</p>
+fact or checking it leaves the review in place. Everything else in a record is part of what the person reviewed.</p>
 <h2 id="showing-facts">Showing facts<a class="headerlink" href="#showing-facts" title="Link to this section">#</a></h2>
-<p>The docs build (<a href="../badges/">status badges</a>) and <a href="../serve/"><code>serve</code></a> show each block as its claim and a <strong>badge</strong> of its last check (not yet checked, checked on a date, or drifted). The badge links to an
+<p>The docs build (<a href="../badges/">status badges</a>) and <a href="../serve/"><code>serve</code></a> show each fact as its claim and a <strong>badge</strong> of its last check (not yet checked, checked on a date, or drifted). The badge links to an
 entry in the page's <strong>bibliography</strong>: at the bottom of a built page, and on the Facts tab of the right-hand pane in <code>serve</code>. Each entry has the kind, source, state, line, claim and metadata, and says
 when the fact is due for a check.</p>
 <h2 id="settings">Settings<a class="headerlink" href="#settings" title="Link to this section">#</a></h2>
@@ -590,37 +551,35 @@ when the fact is due for a check.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>unclosed_fact</code>, <code>stray_fact_end</code></td>
-<td>an opening tag with no <code>[fact.end]</code>, or an end with no start</td>
+<td><code>bad_fact</code></td>
+<td>a claim with no record, a record with no claim, a record missing <code>id</code>, <code>kind</code> or <code>source</code>, a source the kind cannot read, no words to check, or a <code>yaml fact</code> fence that is not a list of records</td>
 </tr>
 <tr>
 <td><code>unknown_fact_kind</code></td>
 <td>a kind nobody registered (for a pack kind, it says to install the pack)</td>
 </tr>
 <tr>
-<td><code>bad_fact</code></td>
-<td>a source the kind cannot read, no words to check, or metadata that never closes</td>
+<td><code>duplicate_fact_id</code></td>
+<td>two facts on one page with the same number</td>
 </tr>
 <tr>
 <td><code>bad_fact_meta</code></td>
 <td>a wrong value in a key that has a meaning (a warning)</td>
 </tr>
 <tr>
-<td><code>duplicate_fact_id</code></td>
-<td>two facts on one page with the same number</td>
-</tr>
-<tr>
 <td><code>undeclared_fact_source</code></td>
 <td>an <code>mcp</code> fact whose server is not declared under <code>facts.mcp</code> (a warning)</td>
 </tr>
+<tr>
+<td><code>unclosed_fact</code>, <code>stray_fact_end</code></td>
+<td>a pre-2.3.4 span left open, or closed with no start (<code>fix</code> moves it to the cited form)</td>
+</tr>
 </tbody>
 </table>
-<h2 id="the-older-forms">The older forms<a class="headerlink" href="#the-older-forms" title="Link to this section">#</a></h2>
-<ul>
-<li>A block with no metadata, as in 2.2.0, still reads and checks.</li>
-<li>In an <a href="../formats/okf/#facts-what-a-claim-rests-on-and-drift">OKF</a> concept, <code>fact</code> with a <code>resource</code> and no <code>claim</code> records a frontmatter <code>sources</code> entry and prints a footnote marker. <code>okf export</code> and
-  <code>okf import</code> move those checks to and from <code>.facts.yaml</code> (and the reviews to and from <code>.waxseals.yaml</code>).</li>
-</ul>
+<h2 id="older-pages">Older pages<a class="headerlink" href="#older-pages" title="Link to this section">#</a></h2>
+<p>Before 2.3.4 a fact was one span of text, not a claim and a record. Those pages still read and check. <code>fix</code> moves each one to the cited form (what was checked follows the fact, and the page's review goes stale).
+In an <a href="../formats/okf/#facts-what-a-claim-rests-on-and-drift">OKF</a> concept, <code>fact</code> with a <code>resource</code> and no <code>claim</code> records a frontmatter <code>sources</code> entry and prints a footnote marker. <code>okf export</code> and
+<code>okf import</code> move those checks to and from <code>.facts.yaml</code> (and the reviews to and from <code>.waxseals.yaml</code>).</p>
 <h2 id="report-a-problem">Report a problem<a class="headerlink" href="#report-a-problem" title="Link to this section">#</a></h2>
 <p>A fact that checked wrong, a drift that should not be, or a block that would not read: <a href="https://github.com/dfoulks1/bowerbird-mcp/issues/new">open an issue</a> or write to
 <a href="mailto:dfoulks@voltpop.com">dfoulks@voltpop.com</a>. Give the kind, the version (<code>bowerbird-mcp --version</code>) and the smallest page that shows it, never a private one. More on

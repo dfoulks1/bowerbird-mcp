@@ -26,6 +26,7 @@ Only what is open. What is done is in `CHANGELOG.md`.
 - [ ] Semantic mode passes a contradiction (a paraphrase scores 0.62 to 0.80, a swapped noun 0.65 to 0.80, so the score cannot tell them apart): require numbers and proper nouns to appear verbatim, or a second check.
 - [ ] A captcha or login page with a lot of text still reads as a drift; only a redirect to another host and a page with almost no words are called an error.
 - [ ] `okf import` gives a block fact of kind `file`, `key` and the rest the resource `<kind>:<source>`; decide what OKF readers should see for them.
+- [ ] Fact badge sizes: S is a bare check mark in the badge, M adds the date (`✓ 2026-12-02`), L is `checked 2026-12-02 (same value)` for when the value match matters. One setting, rendered by `bowerbird_badge` (and the `serve` copy until the two renderers merge).
 
 ### Seals
 

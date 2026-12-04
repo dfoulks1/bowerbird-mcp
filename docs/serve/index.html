@@ -287,7 +287,7 @@
           </nav>
         
         <article><h1 id="serve">Serve<a class="headerlink" href="#serve" title="Link to this section">#</a></h1>
-<p class="seal-badge" data-state="locked">AI Generated, Human Reviewed at: 2026-12-02T13:07:50Z · <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Locked</p>
+<p class="seal-badge" data-state="locked">AI Generated, Human Reviewed at: 2026-12-04T16:46:17Z · <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Locked</p>
 
 <p><code>serve</code> is Bowerbird in a browser, for a person. It browses a collection, searches it, edits it and seals it, with no AI
 involved: it makes no model calls, and nothing it writes is stamped as machine-written. It runs on your machine, on
@@ -330,16 +330,17 @@ bowerbird-mcp serve --reindex                                       # start over
 bowerbird-mcp serve start --index                                   # refresh it, then start</code></pre>
 <p>On the same 2,000 pages, the first request took 5 s before the index and 0.24 s after <code>serve --index</code> (1.9 s with no index, because the backlink map is the same either way).</p>
 <p>With <code>build: auto</code> (the default) <code>serve</code> refreshes the index by itself; with <code>build: manual</code> only <code>--index</code> does, and <code>serve</code> still shows the right pages (it reads what the index lacks). A change to a ledger, a <code>.facts.yaml</code>, a <code>bower.yaml</code> or the Bowerbird version drops the whole index.</p>
+<p><strong>Reload refreshes it.</strong> There is no re-index button, because there is nothing to press: every request compares a cheap fingerprint of the tree (file count, newest time, and the sum of every file's time and size) and rebuilds the pages when it moved. An edit, a seal, a new or removed file, or a file swapped for an older copy (an <code>rsync -t</code>, a restore) shows on the next reload. A rebuild reads only the files that changed.</p>
 <p><strong>It is local, and never committed.</strong> Like <code>.bower/index.db</code> (the search index, built by <code>passages --index</code>), the page index is a per-checkout cache: it lives in <code>.bower/</code>, which ignores itself in git, and it is safe to delete and rebuild at any time. Nothing in it is shared or authoritative; the files and the ledgers are. A central service (a wiki that serves many people) keeps its own indexes and does not read yours.</p>
 <h2 id="what-you-see">What you see<a class="headerlink" href="#what-you-see" title="Link to this section">#</a></h2>
 <ul>
 <li><strong>Left:</strong> the folder tree of the whole collection, with a dot on each page for its seal state (green sealed, amber
   unsealed, red broken by an edit, blue derived from the code and so never sealed). Every folder ends in <strong>+ New file</strong>. Under the root are <strong>Lint all</strong> and <strong>Tags</strong>.</li>
 <li><strong>Middle:</strong> the page, with a badge saying who sealed it and when, or that it is unsealed or edited since review. With the seal extensions, it also says who
-  holds this exact version and how many the policy wants (<code>signed 2 of 3: ann (checked the steps), bo</code>). A <a href="../formats/okf/#facts-what-a-claim-rests-on-and-drift">fact block</a>
+  holds this exact version and how many the policy wants (<code>signed 2 of 3: ann (checked the steps), bo</code>). A <a href="../formats/okf/#facts-what-a-claim-rests-on-and-drift">fact</a>
   shows as its claim and a badge (not yet checked, checked on a date, or drifted) that jumps to its entry on the Facts tab.</li>
 <li><strong>Right:</strong> a pencil (edit) and a gear (Move, Delete, Seal), then two tabs. <strong>Page</strong> is the outline, the pages that link to it and the pages it links to. <strong>Facts</strong> (only
-  on a page that has fact blocks) is the page's bibliography: for each fact its kind, source, state, line and claim, with a <strong>Check</strong> button (the gear menu has "Check facts" for the page). A fact that reads files here is checked at once; a <code>url</code>, <code>mcp</code> or <code>script</code> fact shows what it will fetch, call or run first.</li>
+  on a page that has facts) is the page's bibliography: for each fact its kind, source, state, line and claim, with a <strong>Check</strong> button (the gear menu has "Check facts" for the page). A fact that reads files here is checked at once; a <code>url</code>, <code>mcp</code> or <code>script</code> fact shows what it will fetch, call or run first.</li>
 <li><strong>Top:</strong> back and forward, a path, the search box with its type menu, a link to the repository (when <code>origin</code> has a web address), a theme button (system, light, dark) and <strong>⏻</strong>.</li>
 </ul>
 <p><strong>Seal-only collections.</strong> A file that <code>seal.exempt</code> does not leave out (code, YAML, config) is a page here: read-only, as numbered

@@ -1,11 +1,11 @@
 # .waxseals.yaml: the review of each file (`seal`): the latest, or with seal.extensions every person's seal of its current version;
 # an edit breaks them, git has the earlier ones. Commit it.
-- {file: adr.md, sha256: 52382273e8d6a5c78b2827de89a48db11612ead80c1eb3e34a03c2ecbf3b8976, by: 'human:dfoulks', at: '2026-12-02T14:31:13Z', bowerbird: 2.3.5, lock: true}
-- {file: asciidoc.md, sha256: bdca2dd57624a1f3a49b21da22e44d803e65b517baae6860d051801c39f6ec44, by: 'human:dfoulks', at: '2026-12-02T14:25:30Z', bowerbird: 2.3.4}
-- {file: dendron.md, sha256: 77d52a96a77176e2fe612af2e8f1a4fed8200c9da82d2e74987c4faeae4c079a, by: 'human:dfoulks', at: '2026-12-02T14:25:30Z', bowerbird: 2.3.4}
-- {file: foam.md, sha256: 6a8f04f280fb26ed53a712d221675759db5d6dc48f09e692ec2487aca888d689, by: 'human:dfoulks', at: '2026-12-02T14:26:10Z', bowerbird: 2.3.5}
-- {file: logseq.md, sha256: d34952b9a424694589d3d91d5f48a445143e3d0e6b2e1900b4b8989273ec4ac2, by: 'human:dfoulks', at: '2026-12-02T14:25:32Z', bowerbird: 2.3.4}
-- {file: markdown.md, sha256: 165f515b48c196c0c6e7a4ac07d2673df368a25ebc877981abfe9b7106a53623, by: 'human:dfoulks', at: '2026-12-02T14:25:32Z', bowerbird: 2.3.4}
-- {file: obsidian.md, sha256: 5f1b0b5cba3eedde132bdff177e5cdda55001f2fe103531fc7dc0623272345d6, by: 'human:dfoulks', at: '2026-12-02T14:25:33Z', bowerbird: 2.3.4}
-- {file: okf.md, sha256: 20c1ab53e4b338f4054707fc0c776a50b5ea6acdcab15bcd80e00abe7bc8d551, by: 'human:dfoulks', at: '2026-12-02T14:25:34Z', bowerbird: 2.3.4}
+- {file: adr.md, sha256: 9c727c2633624b5f6e36dba468f87c146a045df0ec0f060a8ea2087073144963, by: 'human:dfoulks', at: '2026-12-04T16:47:45Z', bowerbird: 2.3.6, lock: true}
+- {file: asciidoc.md, sha256: bdca2dd57624a1f3a49b21da22e44d803e65b517baae6860d051801c39f6ec44, by: 'human:dfoulks', at: '2026-12-04T16:48:18Z', bowerbird: 2.3.5, lock: true}
+- {file: dendron.md, sha256: 69a40064b1b7508a7c82426750d95723a26bdad12e54656ab802d0bf3a6c62a6, by: 'human:dfoulks', at: '2026-12-04T16:47:46Z', bowerbird: 2.3.6, lock: true}
+- {file: foam.md, sha256: 5b7b8878672f70db244f95bf3ecddb5b2e42c0388ea527c30dab32f194683982, by: 'human:dfoulks', at: '2026-12-04T16:47:47Z', bowerbird: 2.3.6, lock: true}
+- {file: logseq.md, sha256: 38ca8bf8b2c85f1e386690e87ab68b602d7ddfff362cf1f3ea6572bd6f365f13, by: 'human:dfoulks', at: '2026-12-04T16:47:48Z', bowerbird: 2.3.6, lock: true}
+- {file: markdown.md, sha256: 2d2eb679d4c96ce05c455509a40c5ab8573a4b87bb7394f61bf880dc8262d226, by: 'human:dfoulks', at: '2026-12-04T16:47:49Z', bowerbird: 2.3.6, lock: true}
+- {file: obsidian.md, sha256: b2385e1b8f28b3eb42eb2522d4043fa150723b24b1a205d7d14e8d482ff5c589, by: 'human:dfoulks', at: '2026-12-04T16:47:50Z', bowerbird: 2.3.6, lock: true}
+- {file: okf.md, sha256: fd10e14444c5a8117944066183c508055c2f44a3d53a9b54bae42928d0ce4e48, by: 'human:dfoulks', at: '2026-12-04T16:47:51Z', bowerbird: 2.3.6, lock: true}
 - {file: skos.md, sha256: e47f0ea0564a50eaee00a12c062cc4a70ff968e7ad8635fbd29639e8eea4be7b, by: 'human:dfoulks', at: '2026-12-02T14:25:35Z', bowerbird: 2.3.4}

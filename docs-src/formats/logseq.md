@@ -1,3 +1,7 @@
+---
+status: stable
+---
+
 # Logseq
 
 <!-- seal-banner: Written with Claude Sonnet 5.5. The link rules come from Logseq's own documentation, read second-hand; the checks are tests on throwaway collections, not yet a real graph. A person has not reviewed this page yet. -->
@@ -48,7 +52,7 @@ Journal titles are read in Logseq's default format, `MMM do, yyyy`, or the `:jou
 
 ## Reviews and lint
 
-Seal a file as in [Sealing](../sealing.md); the review goes in a `.waxseals.yaml` in the file's folder, and the file is never edited. `lint` is offered here as in [Markdown](markdown.md) and checks fact blocks. Because every page exists, it says nothing about links to
+Seal a file as in [Sealing](../sealing.md); the review goes in a `.waxseals.yaml` in the file's folder, and the file is never edited. `lint` is offered here as in [Markdown](markdown.md) and checks facts. Because every page exists, it says nothing about links to
 pages that have no file (`links` still shows them with `exists: false`); headings in `[[Page#Heading]]` are not checked either.
 
 ## Limits

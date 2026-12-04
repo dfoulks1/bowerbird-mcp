@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.7 (unreleased)
+
+### Fixed
+- **`passages` text output is readable.** `-O text` prints one block per hit (file, line, heading, match, trust), then the passage. A gap is one line.
+- **HTML comments are no longer indexed.** The seal banner at the top of a page was part of its first passage, and diluted it. The index rebuilds once.
+- **`facts.md` opens with the cited form** (the claim as a link, its record in a `yaml fact` fence), not the pre-2.3.4 block.
+
 ## 2.3.6 (unreleased)
 
 ### Fixed

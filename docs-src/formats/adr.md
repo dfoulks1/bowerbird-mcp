@@ -1,3 +1,7 @@
+---
+status: stable
+---
+
 # ADR
 
 <!-- seal-banner: Written with Claude Opus 5.5 and Claude Sonnet 5.5. The commands and output on this page were run for real, except ratifying, which a person does; long lines are shortened. A person has not reviewed this page yet. -->
@@ -106,7 +110,7 @@ $ bowerbird-mcp list status=proposed -O text
 `bowerbird-mcp list status=proposed` is the worklist of decisions nobody has reviewed. `stale` counts the records edited after a
 review.
 
-`lint` is offered to ADR servers, and checks fact blocks and links as it does for [Markdown](markdown.md). `move` is offered too, and keeps a record's seal when its text is unchanged.
+`lint` is offered to ADR servers, and checks facts and links as it does for [Markdown](markdown.md). `move` is offered too, and keeps a record's seal when its text is unchanged.
 
 ## Limits
 

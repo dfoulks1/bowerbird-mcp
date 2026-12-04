@@ -1,3 +1,7 @@
+---
+status: stable
+---
+
 # OKF
 
 <!-- seal-banner: Written with Claude Opus 5.5 and Claude Sonnet 5.5. Every command and output on this page was run for real; long lines are shortened. -->
@@ -136,7 +140,7 @@ at its entry in `sources` with a Markdown footnote (`[^pg]`). Links are for navi
 
 ### Facts: what a claim rests on, and drift
 
-The grammar, the kinds, the checks and the settings of facts are the same in every format, so they live on the [Facts](../facts.md) page. A concept may hold fact blocks like any
+The grammar, the kinds, the checks and the settings of facts are the same in every format, so they live on the [Facts](../facts.md) page. A concept may hold facts like any
 Markdown document, and a bundle's blocks are read, checked and shown the same way. What is OKF's is the older record, in the frontmatter, and how it moves.
 
 **The `sources` form.** `fact` with a `resource` and no `claim` records a fact as an entry of the concept's frontmatter `sources` (§5.1) and prints the footnote marker for the claim,
@@ -147,7 +151,7 @@ and it ends every [review](../sealing.md) of the concept made before it. An agen
 
 **Moving between the two records.** A concept's reviews and sources can live in its frontmatter (`verified`, `sources`) or beside it (`.waxseals.yaml`, `.facts.yaml`).
 [`okf export` and `okf import`](../cli.md#moving-an-okf-concepts-history-okf-export-and-okf-import) move them between the two, previewing first. Export puts each source's last check into
-`.facts.yaml`. Import updates a `sources` entry from its check and adds the fact blocks that file records as sources. Drift stays in `.facts.yaml`: frontmatter has no place for it.
+`.facts.yaml`. Import updates a `sources` entry from its check and adds the facts that file records as sources. Drift stays in `.facts.yaml`: frontmatter has no place for it.
 
 ### Bundles, `index.md` and `log.md`
 
@@ -193,7 +197,7 @@ means *human-reviewed*. Hits show the tier and whether the note has gone stale. 
 
 ### Keeping reviews and facts in the shared files
 
-Every other format keeps reviews in `.waxseals.yaml` and facts as `[fact.*]` blocks. OKF can too: set it in the root `bower.yaml`.
+Every other format keeps reviews in `.waxseals.yaml` and facts in the page. OKF can too: set it in the root `bower.yaml`.
 
 ```yaml
 okf: {records: files}
